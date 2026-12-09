@@ -1,0 +1,134 @@
+<div class="mb-4">
+
+    <span class="badge bg-primary-subtle text-primary mb-2">
+        CUSTOMER PORTAL
+    </span>
+
+    <h3 class="fw-bold mb-2">
+        Katalog AI Agent
+    </h3>
+
+    <p class="text-muted mb-0">
+        Temukan AI Agent yang dapat membantu aktivitas bisnis
+        dan pekerjaan Anda.
+    </p>
+
+</div>
+
+
+<!-- CATALOG CARDS -->
+<% if (agentTypes.length === 0) { %>
+
+    <div class="catalog-card text-center p-5">
+
+        <div class="agent-icon mx-auto mb-3">
+            <i class="bi bi-collection"></i>
+        </div>
+
+        <h5 class="fw-bold">Belum Ada Layanan</h5>
+
+        <p class="text-muted mb-0">
+            Saat ini belum ada layanan AI Agent yang tersedia.
+        </p>
+
+    </div>
+
+<% } else { %>
+
+    <div class="row g-3">
+
+        <% agentTypes.forEach(agent => { %>
+
+            <div class="col-12 col-md-6 col-xl-4">
+
+                <div class="catalog-card p-4 d-flex flex-column <%= agent.status !== 'active' ? 'unavailable-card' : '' %>">
+
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+
+                        <div class="agent-icon">
+
+                            <% if (agent.code === 'email-assistant') { %>
+                                <i class="bi bi-envelope-check"></i>
+                            <% } else if (agent.code === 'whatsapp-assistant') { %>
+                                <i class="bi bi-whatsapp"></i>
+                            <% } else if (agent.code === 'social-media-assistant') { %>
+                                <i class="bi bi-share"></i>
+                            <% } else if (agent.code === 'sales-assistant') { %>
+                                <i class="bi bi-graph-up-arrow"></i>
+                            <% } else if (agent.code === 'customer-service-assistant') { %>
+                                <i class="bi bi-headset"></i>
+                            <% } else { %>
+                                <i class="bi bi-robot"></i>
+                            <% } %>
+
+                        </div>
+
+                        <% if (agent.status === 'active') { %>
+
+                            <span class="badge bg-success-subtle text-success">
+                                <i class="bi bi-check-circle me-1"></i>
+                                Tersedia
+                            </span>
+
+                        <% } else { %>
+
+                            <span class="badge bg-secondary-subtle text-secondary">
+                                <i class="bi bi-clock me-1"></i>
+                                Belum Tersedia
+                            </span>
+
+                        <% } %>
+
+                    </div>
+
+
+                    <h5 class="fw-bold mb-2">
+                        <%= agent.name %>
+                    </h5>
+
+                    <p class="card-description flex-grow-1 mb-4">
+                        <%= agent.description %>
+                    </p>
+
+
+                    <div class="border-top pt-3">
+
+                        <% if (agent.status === 'active') { %>
+
+                            <form action="/agents/select/<%= agent.id %>" method="POST">
+
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="bi bi-plus-circle me-1"></i>
+                                    Pilih Layanan
+                                </button>
+
+                            </form>
+
+                        <% } else { %>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary w-100"
+                                    disabled>
+                                <i class="bi bi-lock me-1"></i>
+                                Belum Tersedia
+                            </button>
+
+                        <% } %>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        <% }) %>
+
+    </div>
+
+<% } %>
+
+
+<!-- FOOTER -->
+<footer class="text-center text-muted small py-4">
+    AI Agent as a Service &copy; 2026
+</footer>

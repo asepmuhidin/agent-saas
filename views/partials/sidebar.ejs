@@ -1,0 +1,76 @@
+
+<aside class="sidebar d-none d-lg-block">
+
+    <!-- BRAND -->
+    <a href="/dashboard" class="sidebar-brand">
+        <span class="brand-icon">
+            <i class="bi bi-robot"></i>
+        </span>
+        AI Agent Portal
+    </a>
+
+    <!-- MAIN MENU -->
+    <div class="sidebar-label">MAIN MENU</div>
+
+    <a href="/dashboard"
+       class="sidebar-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
+        <i class="bi bi-grid-1x2"></i>
+        Dashboard
+    </a>
+
+    <a href="/dashboard#my-agents"
+       class="sidebar-link <%= activeMenu === 'my-agents' ? 'active' : '' %>">
+        <i class="bi bi-robot"></i>
+        My Agents
+    </a>
+
+    <a href="/agents/catalog"
+       class="sidebar-link <%= activeMenu === 'catalog' ? 'active' : '' %>">
+        <i class="bi bi-collection"></i>
+        Agent Catalog
+    </a>
+
+    <!-- ACCOUNT MENU -->
+    <div class="sidebar-label mt-4">ACCOUNT</div>
+
+    <a href="/dashboard#account-info"
+       class="sidebar-link <%= activeMenu === 'account' ? 'active' : '' %>">
+        <i class="bi bi-person-circle"></i>
+        My Account
+    </a>
+
+    <!-- LOGOUT -->
+    <form action="/auth/logout" method="POST">
+        <button type="submit"
+                class="sidebar-link border-0 w-100 text-start bg-transparent">
+            <i class="bi bi-box-arrow-right"></i>
+            Logout
+        </button>
+    </form>
+
+    <!-- CUSTOMER PROFILE -->
+    <div class="position-absolute bottom-0 start-0 w-100 p-3">
+        <div class="border-top border-secondary pt-3 px-2">
+
+            <div class="d-flex align-items-center gap-2">
+
+                <div class="account-avatar">
+                    <%= customer.name.charAt(0).toUpperCase() %>
+                </div>
+
+                <div class="overflow-hidden">
+                    <div class="text-white small fw-semibold text-truncate">
+                        <%= customer.name %>
+                    </div>
+
+                    <div class="text-white-50" style="font-size:11px;">
+                        Customer Account
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+</aside>

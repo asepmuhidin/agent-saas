@@ -1,0 +1,381 @@
+<!-- FLASH MESSAGE -->
+        <% if (flashMessage) { %>
+
+            <div class="alert alert-<%= flashMessage.type %> alert-dismissible fade show"
+                 role="alert">
+
+                <i class="bi bi-info-circle me-2"></i>
+                <%= flashMessage.text %>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="alert">
+                </button>
+
+            </div>
+
+        <% } %>
+
+
+        <!-- WELCOME -->
+        <div class="welcome-card mb-4">
+
+            <div class="row align-items-center">
+
+                <div class="col-md-8">
+
+                    <span class="badge bg-primary-subtle text-primary mb-2">
+                        CUSTOMER PORTAL
+                    </span>
+
+                    <h3 class="fw-bold mb-2">
+                        Selamat Datang, <%= customer.name %>!
+                    </h3>
+
+                    <p class="text-muted mb-0">
+                        Kelola AI Agent dan konfigurasi layanan Anda
+                        melalui satu dashboard.
+                    </p>
+
+                </div>
+
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+
+                    <a href="/agents/catalog"
+                       class="btn btn-primary">
+
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Tambah Agent
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- STATISTICS -->
+        <div class="row g-3 mb-4">
+
+            <div class="col-6 col-xl-4">
+
+                <div class="stat-card">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <div class="text-muted small mb-2">
+                                Total AI Agent
+                            </div>
+
+                            <h3 class="fw-bold mb-0">
+                                <%= totalAgents %>
+                            </h3>
+                        </div>
+
+                        <div class="stat-icon bg-primary-subtle text-primary">
+                            <i class="bi bi-robot"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-6 col-xl-4">
+
+                <div class="stat-card">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <div class="text-muted small mb-2">
+                                Agent Aktif
+                            </div>
+
+                            <h3 class="fw-bold mb-0">
+                                <%= activeAgents %>
+                            </h3>
+                        </div>
+
+                        <div class="stat-icon bg-success-subtle text-success">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="col-12 col-xl-4">
+
+                <div class="stat-card">
+
+                    <div class="d-flex justify-content-between align-items-center">
+
+                        <div>
+                            <div class="text-muted small mb-2">
+                                Layanan Tersedia
+                            </div>
+
+                            <h3 class="fw-bold mb-0">
+                                <i class="bi bi-collection text-primary"></i>
+                            </h3>
+                        </div>
+
+                        <a href="/agents/catalog"
+                           class="btn btn-outline-primary btn-sm">
+
+                            Lihat Katalog
+                            <i class="bi bi-arrow-right"></i>
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- AGENT LIST -->
+        <section id="my-agents">
+
+            <div class="d-flex justify-content-between align-items-center mb-3">
+
+                <div>
+                    <h5 class="section-title mb-1">
+                        My Agents
+                    </h5>
+
+                    <small class="text-muted">
+                        Daftar AI Agent yang Anda miliki.
+                    </small>
+                </div>
+
+                <a href="/agents/catalog"
+                   class="btn btn-outline-primary btn-sm">
+
+                    <i class="bi bi-plus-lg"></i>
+                    <span class="d-none d-sm-inline">Tambah Agent</span>
+
+                </a>
+
+            </div>
+
+
+            <% if (agents.length === 0) { %>
+
+                <div class="agent-card text-center p-5">
+
+                    <div class="stat-icon bg-primary-subtle text-primary mx-auto mb-3"
+                         style="width:65px;height:65px;font-size:28px;">
+
+                        <i class="bi bi-robot"></i>
+
+                    </div>
+
+                    <h5 class="fw-bold">
+                        Belum Ada AI Agent
+                    </h5>
+
+                    <p class="text-muted">
+                        Pilih layanan AI Agent untuk mulai menggunakan platform.
+                    </p>
+
+                    <a href="/agents/catalog" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Jelajahi Katalog
+                    </a>
+
+                </div>
+
+
+            <% } else { %>
+
+                <div class="row g-3">
+
+                    <% agents.forEach(agent => { %>
+
+                        <div class="col-12 col-md-6 col-xl-4">
+
+                            <div class="agent-card p-3">
+
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+
+                                    <div class="agent-icon">
+                                        <i class="bi bi-robot"></i>
+                                    </div>
+
+                                    <% if (agent.status === 'active') { %>
+                                        <span class="badge bg-success-subtle text-success">
+                                            Active
+                                        </span>
+                                    <% } else if (agent.status === 'failed') { %>
+                                        <span class="badge bg-danger-subtle text-danger">
+                                            Failed
+                                        </span>
+                                    <% } else if (agent.status === 'provisioning') { %>
+                                        <span class="badge bg-info-subtle text-info">
+                                            Provisioning
+                                        </span>
+                                    <% } else if (agent.status === 'stopped') { %>
+                                        <span class="badge bg-secondary-subtle text-secondary">
+                                            Stopped
+                                        </span>
+                                    <% } else { %>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">
+                                            Pending
+                                        </span>
+                                    <% } %>
+
+                                </div>
+
+
+                                <h6 class="fw-bold mb-3">
+                                    <%= agent.agent_name %>
+                                </h6>
+
+
+                                <% if (agent.agent_name === 'Email Assistant') { %>
+
+                                    <div class="small mb-2">
+
+                                        <span class="text-muted">
+                                            Status Email:
+                                        </span>
+
+                                        <% if (agent.email_status === 'connected') { %>
+
+                                            <span class="badge bg-success-subtle text-success">
+                                                Connected
+                                            </span>
+
+                                        <% } else if (agent.email_status === 'failed') { %>
+
+                                            <span class="badge bg-danger-subtle text-danger">
+                                                Failed
+                                            </span>
+
+                                        <% } else { %>
+
+                                            <span class="badge bg-warning-subtle text-warning-emphasis">
+                                                Belum Terhubung
+                                            </span>
+
+                                        <% } %>
+
+                                    </div>
+
+
+                                    <% if (agent.email_address) { %>
+
+                                        <div class="small text-muted text-truncate mb-2">
+                                            <i class="bi bi-envelope me-1"></i>
+                                            <%= agent.email_address %>
+                                        </div>
+
+                                    <% } %>
+
+                                <% } %>
+
+
+                                <div class="small text-muted mb-3">
+                                    <i class="bi bi-calendar3 me-1"></i>
+                                    Dibuat:
+                                    <%= new Date(agent.created_at).toLocaleDateString('id-ID') %>
+                                </div>
+
+
+                                <div class="border-top pt-3">
+
+                                    <% if (agent.agent_name === 'Email Assistant') { %>
+
+                                        <a href="/agents/<%= agent.id %>/configure"
+                                           class="btn btn-outline-primary btn-sm w-100">
+
+                                            <i class="bi bi-gear me-1"></i>
+                                            Konfigurasi Agent
+
+                                        </a>
+
+                                    <% } else { %>
+
+                                        <button class="btn btn-outline-secondary btn-sm w-100"
+                                                disabled>
+
+                                            Detail Agent
+
+                                        </button>
+
+                                    <% } %>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    <% }) %>
+
+                </div>
+
+            <% } %>
+
+        </section>
+
+
+        <!-- ACCOUNT INFORMATION -->
+        <section id="account-info" class="mt-4">
+
+            <h5 class="section-title mb-3">
+                Informasi Akun
+            </h5>
+
+            <div class="stat-card">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">
+                            Nama Lengkap
+                        </small>
+
+                        <div class="fw-semibold">
+                            <i class="bi bi-person text-primary me-2"></i>
+                            <%= customer.name %>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <small class="text-muted d-block mb-1">
+                            Alamat Email
+                        </small>
+
+                        <div class="fw-semibold text-break">
+                            <i class="bi bi-envelope text-primary me-2"></i>
+                            <%= customer.email %>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="text-center text-muted small py-4">
+
+            AI Agent as a Service &copy; 2026
+
+        </footer>

@@ -1,0 +1,46 @@
+/* Catalog page styles */
+
+.catalog-card {
+    background: white;
+    border: 1px solid #edf0f5;
+    border-radius: 13px;
+    height: 100%;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .035);
+    transition: .2s;
+}
+
+.catalog-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 9px 24px rgba(15, 23, 42, .08);
+}
+
+.agent-icon {
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    color: var(--primary);
+    border-radius: 13px;
+    font-size: 26px;
+}
+
+.catalog-card .card-description {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+
+.unavailable-card {
+    opacity: .82;
+}

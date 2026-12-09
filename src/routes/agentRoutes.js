@@ -1,0 +1,42 @@
+
+const express = require('express');
+const router = express.Router();
+
+const agentController = require('../controllers/agentController');
+const { requireAuth } = require('../middleware/authMiddleware');
+const googleAuthController = require('../controllers/googleAuthController');
+
+
+router.get('/catalog', requireAuth, agentController.showCatalog);
+
+router.post('/select/:id', requireAuth, agentController.selectAgent);
+
+router.get(
+    '/:id/configure',
+    requireAuth,
+    agentController.showEmailConfig
+);
+
+
+router.get(
+    '/:id/google/connect',
+    requireAuth,
+    googleAuthController.connect
+);
+
+router.post(
+    '/:id/disconnect',
+    requireAuth,
+    googleAuthController.disconnect
+);
+
+
+
+router.post(
+    '/:id/configure',
+    requireAuth,
+    agentController.saveEmailConfig
+);
+
+
+module.exports = router;

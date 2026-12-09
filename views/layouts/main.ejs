@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title><%= pageTitle %> - AI Agent Portal</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <% if (typeof pageCss !== 'undefined' && pageCss) { %>
+        <link rel="stylesheet" href="<%= pageCss %>">
+    <% } %>      
+    <style>
+        :root {
+            --sidebar-bg: #172554;
+            --sidebar-hover: #263d78;
+            --primary: #2563eb;
+            --page-bg: #f4f7fc;
+        }
+
+        body {
+            background: var(--page-bg);
+            font-family: system-ui, -apple-system, sans-serif;
+            color: #1e293b;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background: var(--sidebar-bg);
+            color: white;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1030;
+            padding: 24px 16px;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 12px 28px;
+            font-size: 19px;
+            font-weight: 700;
+            color: white;
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,.15);
+            border-radius: 10px;
+            font-size: 21px;
+        }
+
+        .sidebar-label {
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 12px;
+            margin-bottom: 5px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 12px;
+            margin-bottom: 5px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: .2s;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            color: white;
+            background: var(--sidebar-hover);
+        }
+
+        .sidebar-link.active {
+            border-left: 3px solid #60a5fa;
+        }
+
+        .sidebar-link i {
+            font-size: 18px;
+        }
+
+        /* MAIN CONTENT */
+        .main-content {
+            margin-left: 250px;
+            min-height: 100vh;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            padding: 15px 30px;
+        }
+
+        /* CONTENT */
+        .content-area {
+            padding: 30px;
+        }
+
+        /* CUSTOMER AVATAR */
+        .account-avatar {
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+
+        .mobile-brand {
+            color: var(--sidebar-bg);
+            font-weight: 700;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 991.98px) {
+            .main-content {
+                margin-left: 0;
+            }
+
+            .content-area {
+                padding: 22px;
+            }
+
+            .topbar {
+                padding: 12px 20px;
+            }
+        }
+
+        @media (max-width: 575.98px) {
+            .content-area {
+                padding: 16px;
+            }
+
+            .topbar {
+                padding: 12px 16px;
+            }
+        }
+
+       
+    </style>
+</head>
+
+<body>
+
+    <!-- DESKTOP SIDEBAR -->
+    <%- include('../partials/sidebar') %>
+
+    <!-- MOBILE NAVBAR -->
+    <%- include('../partials/mobile-navbar') %>
+
+    <!-- MOBILE SIDEBAR -->
+    <%- include('../partials/mobile-sidebar') %>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <%- include('../partials/topbar') %>
+
+        <!-- PAGE CONTENT -->
+        <div class="content-area">
+            <%- body %>
+        </div>
+
+    </main>
+
+    <!-- BOOTSTRAP JAVASCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- PAGE-SPECIFIC JAVASCRIPT -->
+    <%- typeof pageScripts !== 'undefined' ? pageScripts : '' %>
+
+</body>
+</html>

@@ -1,0 +1,461 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Registrasi - AI Agent SaaS</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+    <style>
+        body {
+            min-height: 100vh;
+            background: #f4f7fc;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .register-wrapper {
+            min-height: 100vh;
+        }
+
+        .register-brand {
+            background: linear-gradient(145deg, #172554, #1d4ed8);
+            color: white;
+            min-height: 680px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .brand-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .brand-circle {
+            position: absolute;
+            width: 350px;
+            height: 350px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 50%;
+            right: -120px;
+            bottom: -100px;
+        }
+
+        .brand-circle::after {
+            content: "";
+            position: absolute;
+            inset: 35px;
+            border: 1px solid rgba(255,255,255,.12);
+            border-radius: 50%;
+        }
+
+        .register-panel {
+            background: #ffffff;
+            min-height: 680px;
+        }
+
+        .register-form {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .brand-icon {
+            width: 54px;
+            height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,.15);
+            border-radius: 14px;
+            font-size: 27px;
+        }
+
+        .form-control {
+            padding: 11px 14px;
+            border-radius: 9px;
+            border-color: #dce3ed;
+        }
+
+        .form-control:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 .2rem rgba(59,130,246,.12);
+        }
+
+        .btn-register {
+            padding: 12px;
+            border-radius: 9px;
+            background: #2563eb;
+            border: none;
+            font-weight: 600;
+        }
+
+        .btn-register:hover {
+            background: #1d4ed8;
+        }
+
+        .password-toggle {
+            border-color: #dce3ed;
+            background: white;
+        }
+
+        @media (max-width: 767.98px) {
+            .register-wrapper {
+                padding: 20px 12px;
+            }
+
+            .register-brand {
+                min-height: auto;
+                padding: 25px !important;
+                border-radius: 14px 14px 0 0;
+            }
+
+            .register-brand h2 {
+                font-size: 22px;
+            }
+
+            .brand-description,
+            .brand-features {
+                display: none;
+            }
+
+            .register-panel {
+                min-height: auto;
+                padding: 30px 22px !important;
+                border-radius: 0 0 14px 14px;
+            }
+
+            .brand-icon {
+                width: 44px;
+                height: 44px;
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid register-wrapper d-flex align-items-center justify-content-center">
+
+    <div class="row w-100 shadow-lg rounded-4 overflow-hidden"
+         style="max-width: 1050px;">
+
+        <!-- BRAND PANEL -->
+        <div class="col-md-5 register-brand p-5 d-flex align-items-center">
+
+            <div class="brand-content">
+
+                <div class="brand-icon mb-4">
+                    <i class="bi bi-robot"></i>
+                </div>
+
+                <h2 class="fw-bold mb-3">
+                    AI Agent<br>SaaS Platform
+                </h2>
+
+                <p class="brand-description text-white-50 mb-4">
+                    Mulai perjalanan Anda bersama AI Agent.
+                    Kelola aktivitas bisnis dan pekerjaan
+                    dengan lebih mudah dan efisien.
+                </p>
+
+                <div class="brand-features mt-5">
+
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <i class="bi bi-envelope-check fs-5"></i>
+                        <span>Email Assistant</span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <i class="bi bi-chat-dots fs-5"></i>
+                        <span>AI Assistant Integration</span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <i class="bi bi-shield-check fs-5"></i>
+                        <span>Secure Agent Management</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="brand-circle"></div>
+
+        </div>
+
+
+        <!-- REGISTER FORM -->
+        <div class="col-md-7 register-panel p-4 p-md-5 d-flex align-items-center justify-content-center">
+
+            <div class="register-form">
+
+                <div class="mb-4">
+
+                    <span class="badge text-primary bg-primary-subtle mb-3">
+                        CUSTOMER PORTAL
+                    </span>
+
+                    <h3 class="fw-bold mb-2">
+                        Buat Akun Baru
+                    </h3>
+
+                    <p class="text-muted">
+                        Daftar sekarang untuk mulai menggunakan AI Agent.
+                    </p>
+
+                </div>
+
+
+                <% if (error) { %>
+
+                    <div class="alert alert-danger d-flex align-items-center gap-2"
+                         role="alert">
+
+                        <i class="bi bi-exclamation-circle-fill"></i>
+
+                        <div><%= error %></div>
+
+                    </div>
+
+                <% } %>
+
+
+                <% if (success) { %>
+
+                    <div class="alert alert-success d-flex align-items-center gap-2"
+                         role="alert">
+
+                        <i class="bi bi-check-circle-fill"></i>
+
+                        <div><%= success %></div>
+
+                    </div>
+
+                <% } %>
+
+
+                <form action="/auth/register" method="POST">
+
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Nama Lengkap
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-person text-muted"></i>
+                            </span>
+
+                            <input
+                                type="text"
+                                name="name"
+                                class="form-control"
+                                placeholder="Masukkan nama lengkap"
+                                value="<%= old.name || '' %>"
+                                autocomplete="name"
+                                required>
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Alamat Email
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-envelope text-muted"></i>
+                            </span>
+
+                            <input
+                                type="email"
+                                name="email"
+                                class="form-control"
+                                placeholder="nama@email.com"
+                                value="<%= old.email || '' %>"
+                                autocomplete="email"
+                                required>
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Nomor Telepon
+                            <span class="text-muted fw-normal">(Opsional)</span>
+                        </label>
+
+                        <div class="input-group">
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-telephone text-muted"></i>
+                            </span>
+
+                            <input
+                                type="tel"
+                                name="phone"
+                                class="form-control"
+                                placeholder="Contoh: 081234567890"
+                                value="<%= old.phone || '' %>"
+                                autocomplete="tel">
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-3">
+
+                        <label class="form-label fw-semibold">
+                            Password
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-lock text-muted"></i>
+                            </span>
+
+                            <input
+                                type="password"
+                                name="password"
+                                id="password"
+                                class="form-control"
+                                placeholder="Minimal 8 karakter"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required>
+
+                            <button
+                                class="btn password-toggle"
+                                type="button"
+                                data-target="password"
+                                aria-label="Tampilkan password">
+
+                                <i class="bi bi-eye"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="mb-4">
+
+                        <label class="form-label fw-semibold">
+                            Konfirmasi Password
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-shield-lock text-muted"></i>
+                            </span>
+
+                            <input
+                                type="password"
+                                name="confirmPassword"
+                                id="confirmPassword"
+                                class="form-control"
+                                placeholder="Ulangi password"
+                                minlength="8"
+                                autocomplete="new-password"
+                                required>
+
+                            <button
+                                class="btn password-toggle"
+                                type="button"
+                                data-target="confirmPassword"
+                                aria-label="Tampilkan konfirmasi password">
+
+                                <i class="bi bi-eye"></i>
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+
+                    <button type="submit"
+                            class="btn btn-primary btn-register w-100">
+
+                        <i class="bi bi-person-plus me-2"></i>
+                        Daftar Sekarang
+
+                    </button>
+
+                </form>
+
+
+                <div class="text-center mt-4">
+
+                    <p class="text-muted mb-0">
+                        Sudah punya akun?
+
+                        <a href="/auth/login"
+                           class="text-primary fw-semibold text-decoration-none">
+
+                            Login sekarang
+
+                        </a>
+                    </p>
+
+                </div>
+
+
+                <hr class="my-4">
+
+                <div class="text-center">
+
+                    <small class="text-muted">
+                        <i class="bi bi-shield-lock me-1"></i>
+                        AI Agent as a Service &copy; 2026
+                    </small>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+    document.querySelectorAll('.password-toggle').forEach(button => {
+
+        button.addEventListener('click', function () {
+
+            const target = document.getElementById(
+                this.dataset.target
+            );
+
+            const icon = this.querySelector('i');
+
+            const isPassword = target.type === 'password';
+
+            target.type = isPassword ? 'text' : 'password';
+
+            icon.classList.toggle('bi-eye', !isPassword);
+            icon.classList.toggle('bi-eye-slash', isPassword);
+
+        });
+
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,31 @@
+
+<nav class="navbar bg-white border-bottom d-lg-none sticky-top">
+    <div class="container-fluid px-3">
+
+        <!-- MENU TOGGLE -->
+        <button class="btn btn-light border"
+                type="button"
+                data-bs-toggle="offcanvas"
+                data-bs-target="#mobileSidebar"
+                aria-label="Buka menu">
+
+            <i class="bi bi-list fs-4"></i>
+
+        </button>
+
+        <!-- BRAND -->
+        <a href="/dashboard"
+           class="navbar-brand mobile-brand mb-0">
+
+            <i class="bi bi-robot text-primary"></i>
+            AI Agent Portal
+
+        </a>
+
+        <!-- CUSTOMER AVATAR -->
+        <div class="account-avatar">
+            <%= customer.name.charAt(0).toUpperCase() %>
+        </div>
+
+    </div>
+</nav>

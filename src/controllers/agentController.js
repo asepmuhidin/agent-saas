@@ -1,0 +1,363 @@
+
+const db = require('../config/database');
+
+// Menampilkan katalog AI Agent
+
+
+exports.showCatalog = async (req, res) => {
+    try {
+        const [agentTypes] = await db.query(
+            `SELECT id, code, name, description, status
+             FROM agent_types
+             ORDER BY status, name ASC`
+        );
+
+        res.render('agents/catalog', {
+            layout: 'layouts/main',
+
+            pageTitle: 'Agent Catalog',
+            pageSubtitle: 'Temukan AI Agent untuk kebutuhan Anda',
+            activeMenu: 'catalog',
+            pageCss: '/css/catalog.css',
+
+            agentTypes,
+            customer: req.session.customer
+        });
+
+    } catch (error) {
+        console.error('Agent catalog error:', error);
+        res.status(500).send('Gagal memuat katalog AI Agent.');
+    }
+};
+
+
+
+
+const crypto = require('crypto');
+
+// Memproses pemilihan AI Agent
+exports.selectAgent = async (req, res) => {
+    try {
+        const customerId = req.session.customer.id;
+        const agentTypeId = Number(req.params.id);
+
+        if (!Number.isSafeInteger(agentTypeId) || agentTypeId <= 0) {
+            return res.status(400).send('ID layanan tidak valid.');
+        }
+
+        // Pastikan layanan tersedia
+        const [agentTypes] = await db.query(
+            `SELECT id, name, status
+             FROM agent_types
+             WHERE id = ?
+             LIMIT 1`,
+            [agentTypeId]
+        );
+
+        if (agentTypes.length === 0) {
+            return res.status(404).send('Layanan AI Agent tidak ditemukan.');
+        }
+
+        const agentType = agentTypes[0];
+
+        if (agentType.status !== 'active') {
+            return res.status(403).send('Layanan ini belum tersedia.');
+        }
+
+        // Cek apakah customer sudah memiliki agent jenis ini
+        const [existingAgents] = await db.query(
+            `SELECT id, status
+            FROM agents
+            WHERE customer_id = ?
+            AND agent_type_id = ?
+            LIMIT 1`,
+            [customerId, agentType.id]
+        );
+
+        if (existingAgents.length > 0) {
+            req.session.flashMessage = {
+                type: 'warning',
+                text: `Anda sudah memiliki ${agentType.name}.`
+            };
+
+            return res.redirect('/dashboard');
+        }
+
+        // Buat identitas unik agent
+        const agentCode = crypto.randomUUID();
+
+        // Simpan agent ke database
+        const [result] = await db.query(
+            `INSERT INTO agents
+                (customer_id, agent_type_id, agent_name, agent_code, status)
+             VALUES (?, ?, ?, ?, 'pending')`,
+            [
+                customerId,
+                agentType.id,
+                agentType.name,
+                agentCode
+            ]
+        );
+
+        // Arahkan customer kembali ke Dashboard
+        req.session.flashMessage = {
+            type: 'success',
+            text: `${agentType.name} berhasil ditambahkan.`
+        };
+
+    } catch (error) {
+        console.error('Select agent error:', error);
+        res.status(500).send('Gagal membuat AI Agent.');
+    }
+};
+
+
+const showEmailConfig = async (req, res) => {
+    try {
+        const customerId = req.session.customer.id;
+        const agentId = Number(req.params.id);
+
+        if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+            return res.status(400).send('ID Agent tidak valid.');
+        }
+
+        const [agents] = await db.query(
+            `SELECT
+                a.id,
+                a.agent_name,
+                a.status,
+                ea.id AS email_account_id,
+                ea.email_address,
+                ea.imap_host,
+                ea.imap_port,
+                ea.imap_security,
+                ea.smtp_host,
+                ea.smtp_port,
+                ea.smtp_security,
+                ea.username,
+                ea.connection_status
+             FROM agents a
+             JOIN agent_types at ON at.id = a.agent_type_id
+             LEFT JOIN email_accounts ea ON ea.agent_id = a.id
+             WHERE a.id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (agents.length === 0) {
+            return res.status(404).send(
+                'Email Assistant tidak ditemukan.'
+            );
+        }
+
+        const flashMessage = req.session.flashMessage || null;
+        delete req.session.flashMessage;
+
+        res.render('agents/email-config', {
+            layout: 'layouts/main',
+            pageTitle: 'Email Assistant',
+            pageSubtitle: 'Email Account Configuration',
+            activeMenu: 'my-agents',
+            pageCss: '/css/email-config.css',
+            customer: req.session.customer,
+            agent: agents[0],
+            flashMessage
+        });
+
+    } catch (error) {
+        console.error('Email config error:', error);
+        res.status(500).send(
+            'Gagal membuka konfigurasi Email Assistant.'
+        );
+    }
+};
+
+exports.showEmailConfig = showEmailConfig;
+
+
+
+const { encrypt } = require('../services/encryptionService');
+
+// Menyimpan konfigurasi Email Manual
+exports.saveEmailConfig = async (req, res) => {
+    try {
+        const customerId = req.session.customer.id;
+        const agentId = Number(req.params.id);
+
+        if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+            return res.status(400).send('ID Agent tidak valid.');
+        }
+
+        // Pastikan agent milik customer yang sedang login
+        const [agents] = await db.query(
+            `SELECT a.id
+             FROM agents a
+             JOIN agent_types at ON at.id = a.agent_type_id
+             WHERE a.id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (agents.length === 0) {
+            return res.status(404).send('Email Assistant tidak ditemukan.');
+        }
+
+        const {
+            email_address,
+            username,
+            email_password,
+            imap_host,
+            imap_port,
+            imap_security,
+            smtp_host,
+            smtp_port,
+            smtp_security
+        } = req.body;
+
+        // Validasi input wajib
+        const requiredFields = [
+            email_address,
+            username,
+            imap_host,
+            imap_port,
+            imap_security,
+            smtp_host,
+            smtp_port,
+            smtp_security
+        ];
+
+        if (requiredFields.some(value => !String(value || '').trim())) {
+            return res.status(400).send('Semua konfigurasi email wajib diisi.');
+        }
+
+        const email = String(email_address).trim().toLowerCase();
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailPattern.test(email) || email.length > 190) {
+            return res.status(400).send('Alamat email tidak valid.');
+        }
+
+        const validSecurity = ['ssl', 'starttls', 'none'];
+
+        if (
+            !validSecurity.includes(imap_security) ||
+            !validSecurity.includes(smtp_security)
+        ) {
+            return res.status(400).send('Pilihan keamanan email tidak valid.');
+        }
+
+        const imapPort = Number(imap_port);
+        const smtpPort = Number(smtp_port);
+
+        if (
+            !Number.isInteger(imapPort) || imapPort < 1 || imapPort > 65535 ||
+            !Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535
+        ) {
+            return res.status(400).send('Port email tidak valid.');
+        }
+
+        // Cek apakah agent sudah memiliki akun email
+        const [existingAccounts] = await db.query(
+            `SELECT id, password_encrypted
+             FROM email_accounts
+             WHERE agent_id = ?
+             LIMIT 1`,
+            [agentId]
+        );
+
+        let encryptedPassword;
+
+        if (email_password && email_password.trim()) {
+            encryptedPassword = encrypt(email_password);
+        } else if (existingAccounts.length > 0) {
+            // Pertahankan password lama jika tidak diganti
+            encryptedPassword = existingAccounts[0].password_encrypted;
+        } else {
+            return res.status(400).send('Password email wajib diisi.');
+        }
+
+        if (existingAccounts.length > 0) {
+
+            // Perbarui akun yang sudah ada
+            await db.query(
+                `UPDATE email_accounts
+                 SET provider = 'imap_smtp',
+                     email_address = ?,
+                     google_subject = NULL,
+                     google_refresh_token_encrypted = NULL,
+                     imap_host = ?,
+                     imap_port = ?,
+                     imap_security = ?,
+                     smtp_host = ?,
+                     smtp_port = ?,
+                     smtp_security = ?,
+                     username = ?,
+                     password_encrypted = ?,
+                     connection_status = 'pending',
+                     last_tested_at = NULL
+                 WHERE agent_id = ?`,
+                [
+                    email,
+                    imap_host.trim(),
+                    imapPort,
+                    imap_security,
+                    smtp_host.trim(),
+                    smtpPort,
+                    smtp_security,
+                    username.trim(),
+                    encryptedPassword,
+                    agentId
+                ]
+            );
+
+        } else {
+
+            // Buat akun email baru
+            await db.query(
+                `INSERT INTO email_accounts (
+                    agent_id,
+                    provider,
+                    email_address,
+                    imap_host,
+                    imap_port,
+                    imap_security,
+                    smtp_host,
+                    smtp_port,
+                    smtp_security,
+                    username,
+                    password_encrypted,
+                    connection_status
+                 ) VALUES (?, 'imap_smtp', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+                [
+                    agentId,
+                    email,
+                    imap_host.trim(),
+                    imapPort,
+                    imap_security,
+                    smtp_host.trim(),
+                    smtpPort,
+                    smtp_security,
+                    username.trim(),
+                    encryptedPassword
+                ]
+            );
+        }
+
+        req.session.flashMessage = {
+            type: 'success',
+            text: 'Konfigurasi email berhasil disimpan. Silakan lakukan pengujian koneksi.'
+        };
+
+        return res.redirect(`/agents/${agentId}/configure`);
+
+    } catch (error) {
+        console.error('Save email config error:', error);
+        return res.status(500).send(
+            'Terjadi kesalahan saat menyimpan konfigurasi email.'
+        );
+    }
+};

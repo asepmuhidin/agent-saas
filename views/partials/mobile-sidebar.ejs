@@ -1,0 +1,83 @@
+
+<div class="offcanvas offcanvas-start text-white"
+     tabindex="-1"
+     id="mobileSidebar"
+     style="background:var(--sidebar-bg); width:280px;">
+
+    <!-- HEADER -->
+    <div class="offcanvas-header">
+
+        <a href="/dashboard" class="sidebar-brand p-0">
+            <span class="brand-icon">
+                <i class="bi bi-robot"></i>
+            </span>
+            AI Agent Portal
+        </a>
+
+        <button type="button"
+                class="btn-close btn-close-white"
+                data-bs-dismiss="offcanvas"
+                aria-label="Tutup menu">
+        </button>
+
+    </div>
+
+    <!-- MENU -->
+    <div class="offcanvas-body">
+
+        <div class="sidebar-label">MAIN MENU</div>
+
+        <a href="/dashboard"
+           class="sidebar-link <%= activeMenu === 'dashboard' ? 'active' : '' %>"
+           data-bs-dismiss="offcanvas">
+            <i class="bi bi-grid-1x2"></i>
+            Dashboard
+        </a>
+
+        <a href="/dashboard#my-agents"
+           class="sidebar-link <%= activeMenu === 'my-agents' ? 'active' : '' %>"
+           data-bs-dismiss="offcanvas">
+            <i class="bi bi-robot"></i>
+            My Agents
+        </a>
+
+        <a href="/agents/catalog"
+           class="sidebar-link <%= activeMenu === 'catalog' ? 'active' : '' %>"
+           data-bs-dismiss="offcanvas">
+            <i class="bi bi-collection"></i>
+            Agent Catalog
+        </a>
+
+        <div class="sidebar-label mt-4">ACCOUNT</div>
+
+        <a href="/dashboard#account-info"
+           class="sidebar-link <%= activeMenu === 'account' ? 'active' : '' %>"
+           data-bs-dismiss="offcanvas">
+            <i class="bi bi-person-circle"></i>
+            My Account
+        </a>
+
+        <!-- LOGOUT -->
+        <form action="/auth/logout" method="POST" class="mt-2">
+            <button type="submit"
+                    class="sidebar-link border-0 w-100 text-start bg-transparent">
+                <i class="bi bi-box-arrow-right"></i>
+                Logout
+            </button>
+        </form>
+
+        <!-- CUSTOMER INFORMATION -->
+        <div class="border-top border-secondary mt-4 pt-3 px-2">
+
+            <div class="text-white fw-semibold small">
+                <%= customer.name %>
+            </div>
+
+            <div class="text-white-50 small">
+                <%= customer.email %>
+            </div>
+
+        </div>
+
+    </div>
+</div>

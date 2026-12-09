@@ -1,0 +1,34 @@
+
+<header class="topbar d-flex justify-content-between align-items-center">
+
+    <!-- PAGE TITLE -->
+    <div>
+        <div class="fw-semibold">
+            <%= pageTitle %>
+        </div>
+
+        <small class="text-muted d-none d-sm-block">
+            <%= pageSubtitle %>
+        </small>
+    </div>
+
+    <!-- CUSTOMER PROFILE -->
+    <div class="d-flex align-items-center gap-2">
+
+        <div class="text-end d-none d-sm-block">
+            <div class="small fw-semibold">
+                <%= customer.name %>
+            </div>
+
+            <small class="text-muted">
+                Customer
+            </small>
+        </div>
+
+        <div class="account-avatar">
+            <%= customer.name.charAt(0).toUpperCase() %>
+        </div>
+
+    </div>
+
+</header>

@@ -1,0 +1,79 @@
+
+.stat-card,
+.agent-card,
+.welcome-card {
+    background: white;
+    border: 1px solid #edf0f5;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, .035);
+}
+
+.stat-card {
+    padding: 22px;
+    height: 100%;
+}
+
+.stat-icon {
+    width: 46px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    font-size: 21px;
+}
+
+.welcome-card {
+    padding: 25px;
+    background: linear-gradient(110deg, #ffffff, #eff6ff);
+}
+
+.agent-card {
+    height: 100%;
+    transition: .2s;
+}
+
+.agent-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(15, 23, 42, .08);
+}
+
+.agent-icon {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    color: var(--primary);
+    border-radius: 11px;
+    font-size: 22px;
+}
+
+.section-title {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.btn-primary {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+.btn-primary:hover {
+    background: #1d4ed8;
+}
+
+@media (max-width: 575.98px) {
+    .welcome-card {
+        padding: 20px;
+    }
+
+    .stat-card {
+        padding: 16px;
+    }
+
+    .section-title {
+        font-size: 16px;
+    }
+}
