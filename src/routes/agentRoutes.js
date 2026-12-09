@@ -38,5 +38,11 @@ router.post(
     agentController.saveEmailConfig
 );
 
+router.post(
+    '/:id/test-connection',
+    requireAuth,
+    agentController.testEmailConnection
+);
+
 
 module.exports = router;

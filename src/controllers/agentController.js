@@ -1,3 +1,5 @@
+const nodemailer = require('nodemailer');
+const { encrypt, decrypt } = require('../services/encryptionService');
 
 const db = require('../config/database');
 
@@ -127,6 +129,7 @@ const showEmailConfig = async (req, res) => {
                 a.agent_name,
                 a.status,
                 ea.id AS email_account_id,
+                ea.provider,
                 ea.email_address,
                 ea.imap_host,
                 ea.imap_port,
@@ -175,10 +178,6 @@ const showEmailConfig = async (req, res) => {
 };
 
 exports.showEmailConfig = showEmailConfig;
-
-
-
-const { encrypt } = require('../services/encryptionService');
 
 // Menyimpan konfigurasi Email Manual
 exports.saveEmailConfig = async (req, res) => {
@@ -360,4 +359,130 @@ exports.saveEmailConfig = async (req, res) => {
             'Terjadi kesalahan saat menyimpan konfigurasi email.'
         );
     }
+};
+
+// Menguji koneksi SMTP Email Manual
+exports.testEmailConnection = async (req, res) => {
+    const customerId = req.session.customer.id;
+    const agentId = Number(req.params.id);
+
+    let transporter = null;
+    let emailAccount = null;
+
+    try {
+        if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+            return res.status(400).send('ID Agent tidak valid.');
+        }
+
+        // Pastikan agent milik customer yang sedang login
+        const [accounts] = await db.query(
+            `SELECT
+                ea.id,
+                ea.agent_id,
+                ea.provider,
+                ea.email_address,
+                ea.username,
+                ea.password_encrypted,
+                ea.smtp_host,
+                ea.smtp_port,
+                ea.smtp_security
+             FROM email_accounts ea
+             JOIN agents a ON a.id = ea.agent_id
+             JOIN agent_types at ON at.id = a.agent_type_id
+             WHERE a.id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (accounts.length === 0) {
+            req.session.flashMessage = {
+                type: 'warning',
+                text: 'Konfigurasi akun email tidak ditemukan.'
+            };
+
+            return res.redirect(`/agents/${agentId}/configure`);
+        }
+
+        emailAccount = accounts[0];
+
+        // Pengujian ini hanya untuk Email Manual
+        if (emailAccount.provider !== 'imap_smtp') {
+            req.session.flashMessage = {
+                type: 'warning',
+                text: 'Pengujian ini hanya berlaku untuk Email Manual.'
+            };
+
+            return res.redirect(`/agents/${agentId}/configure`);
+        }
+
+        // Dekripsi password email
+        const password = decrypt(emailAccount.password_encrypted);
+
+        // Membuat transporter SMTP
+        transporter = nodemailer.createTransport({
+            host: emailAccount.smtp_host,
+            port: Number(emailAccount.smtp_port),
+
+            secure: emailAccount.smtp_security === 'ssl',
+
+            requireTLS: emailAccount.smtp_security === 'starttls',
+
+            auth: {
+                user: emailAccount.username,
+                pass: password
+            },
+
+            connectionTimeout: 15000,
+            greetingTimeout: 15000,
+            socketTimeout: 20000
+        });
+
+        // Menguji koneksi dan autentikasi SMTP
+        await transporter.verify();
+
+        // Jika berhasil, ubah status menjadi connected
+        await db.query(
+            `UPDATE email_accounts
+             SET connection_status = 'connected',
+                 last_tested_at = NOW()
+             WHERE id = ?
+               AND agent_id = ?`,
+            [emailAccount.id, agentId]
+        );
+
+        req.session.flashMessage = {
+            type: 'success',
+            text: 'Koneksi email berhasil diuji. Akun email sudah terhubung.'
+        };
+
+    } catch (error) {
+
+        console.error('SMTP connection test failed:', error);
+
+        // Jika gagal, status tetap Pending
+        if (emailAccount) {
+            await db.query(
+                `UPDATE email_accounts
+                 SET connection_status = 'pending',
+                     last_tested_at = NOW()
+                 WHERE id = ?
+                   AND agent_id = ?`,
+                [emailAccount.id, agentId]
+            );
+        }
+
+        req.session.flashMessage = {
+            type: 'danger',
+            text: 'Koneksi email gagal. Periksa kembali konfigurasi SMTP dan password email Anda.'
+        };
+
+    } finally {
+        if (transporter) {
+            transporter.close();
+        }
+    }
+
+    return res.redirect(`/agents/${agentId}/configure`);
 };

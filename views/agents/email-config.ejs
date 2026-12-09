@@ -98,19 +98,61 @@
 
                     </div>
 
-                    <form action="/agents/<%= agent.id %>/disconnect"
-                          method="POST"
-                          onsubmit="return confirm('Apakah Anda yakin ingin memutuskan koneksi akun email ini?');">
+                    <div class="d-flex flex-column flex-sm-row gap-2">
 
-                        <button type="submit"
-                                class="btn btn-outline-danger btn-sm">
+                        <% if (agent.provider === 'imap_smtp' && agent.connection_status !== 'connected') { %>
 
-                            <i class="bi bi-unlink me-1"></i>
-                            Putuskan Koneksi
+                            <button type="button"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    data-bs-toggle="collapse"
+                                    data-bs-target="#manualConfig"
+                                    aria-expanded="false">
 
-                        </button>
+                                <i class="bi bi-pencil me-1"></i>
+                                Perbarui Konfigurasi
 
-                    </form>
+                            </button>
+
+                            <form action="/agents/<%= agent.id %>/test-connection"
+                                  method="POST"
+                                  data-test-connection-form>
+
+                                <button type="submit"
+                                        data-test-connection-button
+                                        class="btn btn-outline-primary btn-sm">
+
+                                    <span data-test-connection-idle>
+                                        <i class="bi bi-plug me-1"></i>
+                                        Test Connection
+                                    </span>
+
+                                    <span data-test-connection-loading class="d-none">
+                                        <span class="spinner-border spinner-border-sm me-1"
+                                              aria-hidden="true"></span>
+                                        Sedang menguji koneksi…
+                                    </span>
+
+                                </button>
+
+                            </form>
+
+                        <% } %>
+
+                        <form action="/agents/<%= agent.id %>/disconnect"
+                              method="POST"
+                              onsubmit="return confirm('Apakah Anda yakin ingin memutuskan koneksi akun email ini?');">
+
+                            <button type="submit"
+                                    class="btn btn-outline-danger btn-sm">
+
+                                <i class="bi bi-unlink me-1"></i>
+                                Putuskan Koneksi
+
+                            </button>
+
+                        </form>
+
+                    </div>
 
                 </div>
 
@@ -120,7 +162,7 @@
 
 
         <!-- PROVIDER SELECTION -->
-        <% if (!agent.email_account_id || agent.connection_status !== 'connected') { %>
+        <% if (!agent.email_account_id) { %>
 
         <!-- PROVIDER SELECTION -->
         <h5 class="section-title mb-3">
@@ -216,8 +258,13 @@
         </div>
 
 
+        <% } %>
+
         <!-- MANUAL CONFIGURATION -->
-        <div class="collapse <%= agent.provider === 'imap_smtp' ? 'show' : '' %> mt-4"
+        <% if (!agent.email_account_id ||
+              (agent.provider === 'imap_smtp' && agent.connection_status !== 'connected')) { %>
+
+        <div class="collapse mt-4"
              id="manualConfig">
 
             <div class="page-card p-3 p-md-4">
@@ -470,7 +517,8 @@
             </div>
 
         </div>
-        <% } else { %>
+
+        <% } else if (agent.connection_status === 'connected') { %>
 
             <div class="alert alert-success mt-4" role="alert">
                 <i class="bi bi-shield-check me-2"></i>
@@ -486,3 +534,45 @@
         <footer class="text-center text-muted small py-4">
             AI Agent as a Service &copy; 2026
         </footer>
+
+        <div data-test-connection-overlay
+             class="position-fixed top-0 start-0 w-100 h-100 bg-white bg-opacity-75 align-items-center justify-content-center d-none"
+             style="z-index: 2000;"
+             role="status"
+             aria-live="polite"
+             aria-hidden="true">
+            <div class="text-center p-4">
+                <div class="spinner-border text-primary mb-3" aria-hidden="true"></div>
+                <div class="fw-semibold">Sedang menguji koneksi email…</div>
+                <small class="text-muted">Mohon tunggu sampai proses selesai.</small>
+            </div>
+        </div>
+
+        <script>
+            let connectionTestInProgress = false;
+            const connectionTestOverlay = document.querySelector('[data-test-connection-overlay]');
+
+            document.querySelectorAll('[data-test-connection-form]').forEach(form => {
+                form.addEventListener('submit', () => {
+                    connectionTestInProgress = true;
+                    const button = form.querySelector('[data-test-connection-button]');
+                    const idleLabel = form.querySelector('[data-test-connection-idle]');
+                    const loadingLabel = form.querySelector('[data-test-connection-loading]');
+
+                    button.disabled = true;
+                    idleLabel.classList.add('d-none');
+                    loadingLabel.classList.remove('d-none');
+                    connectionTestOverlay.classList.remove('d-none');
+                    connectionTestOverlay.classList.add('d-flex');
+                    connectionTestOverlay.setAttribute('aria-hidden', 'false');
+                });
+            });
+
+            document.addEventListener('click', event => {
+                if (connectionTestInProgress &&
+                    !event.target.closest('[data-test-connection-form]')) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                }
+            }, true);
+        </script>
