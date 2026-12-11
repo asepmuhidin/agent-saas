@@ -7,7 +7,7 @@
     <!-- HEADER -->
     <div class="offcanvas-header">
 
-        <a href="/dashboard" class="sidebar-brand p-0">
+        <a href="<%= customer.role === 'admin' ? '/admin' : '/dashboard' %>" class="sidebar-brand p-0">
             <span class="brand-icon">
                 <i class="bi bi-robot"></i>
             </span>
@@ -25,37 +25,27 @@
     <!-- MENU -->
     <div class="offcanvas-body">
 
-        <div class="sidebar-label">MAIN MENU</div>
-
-        <a href="/dashboard"
-           class="sidebar-link <%= activeMenu === 'dashboard' ? 'active' : '' %>"
-           data-bs-dismiss="offcanvas">
-            <i class="bi bi-grid-1x2"></i>
-            Dashboard
-        </a>
-
-        <a href="/dashboard#my-agents"
-           class="sidebar-link <%= activeMenu === 'my-agents' ? 'active' : '' %>"
-           data-bs-dismiss="offcanvas">
-            <i class="bi bi-robot"></i>
-            My Agents
-        </a>
-
-        <a href="/agents/catalog"
-           class="sidebar-link <%= activeMenu === 'catalog' ? 'active' : '' %>"
-           data-bs-dismiss="offcanvas">
-            <i class="bi bi-collection"></i>
-            Agent Catalog
-        </a>
-
-        <div class="sidebar-label mt-4">ACCOUNT</div>
-
-        <a href="/dashboard#account-info"
-           class="sidebar-link <%= activeMenu === 'account' ? 'active' : '' %>"
-           data-bs-dismiss="offcanvas">
-            <i class="bi bi-person-circle"></i>
-            My Account
-        </a>
+        <% if (customer.role === 'admin') { %>
+            <div class="sidebar-label">ADMIN</div>
+            <a href="/admin" class="sidebar-link <%= activeMenu === 'admin-dashboard' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-people"></i> Users &amp; Agents
+            </a>
+        <% } else { %>
+            <div class="sidebar-label">MAIN MENU</div>
+            <a href="/dashboard" class="sidebar-link <%= activeMenu === 'dashboard' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-grid-1x2"></i> Dashboard
+            </a>
+            <a href="/dashboard#my-agents" class="sidebar-link <%= activeMenu === 'my-agents' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-robot"></i> My Agents
+            </a>
+            <a href="/agents/catalog" class="sidebar-link <%= activeMenu === 'catalog' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-collection"></i> Agent Catalog
+            </a>
+            <div class="sidebar-label mt-4">ACCOUNT</div>
+            <a href="/dashboard#account-info" class="sidebar-link <%= activeMenu === 'account' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-person-circle"></i> My Account
+            </a>
+        <% } %>
 
         <!-- LOGOUT -->
         <form action="/auth/logout" method="POST" class="mt-2">
@@ -73,9 +63,7 @@
                 <%= customer.name %>
             </div>
 
-            <div class="text-white-50 small">
-                <%= customer.email %>
-            </div>
+            <div class="text-white-50 small"><%= customer.role === 'admin' ? 'Administrator' : customer.email %></div>
 
         </div>
 

@@ -2,42 +2,34 @@
 <aside class="sidebar d-none d-lg-block">
 
     <!-- BRAND -->
-    <a href="/dashboard" class="sidebar-brand">
+    <a href="<%= customer.role === 'admin' ? '/admin' : '/dashboard' %>" class="sidebar-brand">
         <span class="brand-icon">
             <i class="bi bi-robot"></i>
         </span>
         AI Agent Portal
     </a>
 
-    <!-- MAIN MENU -->
-    <div class="sidebar-label">MAIN MENU</div>
-
-    <a href="/dashboard"
-       class="sidebar-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
-        <i class="bi bi-grid-1x2"></i>
-        Dashboard
-    </a>
-
-    <a href="/dashboard#my-agents"
-       class="sidebar-link <%= activeMenu === 'my-agents' ? 'active' : '' %>">
-        <i class="bi bi-robot"></i>
-        My Agents
-    </a>
-
-    <a href="/agents/catalog"
-       class="sidebar-link <%= activeMenu === 'catalog' ? 'active' : '' %>">
-        <i class="bi bi-collection"></i>
-        Agent Catalog
-    </a>
-
-    <!-- ACCOUNT MENU -->
-    <div class="sidebar-label mt-4">ACCOUNT</div>
-
-    <a href="/dashboard#account-info"
-       class="sidebar-link <%= activeMenu === 'account' ? 'active' : '' %>">
-        <i class="bi bi-person-circle"></i>
-        My Account
-    </a>
+    <% if (customer.role === 'admin') { %>
+        <div class="sidebar-label">ADMIN</div>
+        <a href="/admin" class="sidebar-link <%= activeMenu === 'admin-dashboard' ? 'active' : '' %>">
+            <i class="bi bi-people"></i> Users &amp; Agents
+        </a>
+    <% } else { %>
+        <div class="sidebar-label">MAIN MENU</div>
+        <a href="/dashboard" class="sidebar-link <%= activeMenu === 'dashboard' ? 'active' : '' %>">
+            <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+        <a href="/dashboard#my-agents" class="sidebar-link <%= activeMenu === 'my-agents' ? 'active' : '' %>">
+            <i class="bi bi-robot"></i> My Agents
+        </a>
+        <a href="/agents/catalog" class="sidebar-link <%= activeMenu === 'catalog' ? 'active' : '' %>">
+            <i class="bi bi-collection"></i> Agent Catalog
+        </a>
+        <div class="sidebar-label mt-4">ACCOUNT</div>
+        <a href="/dashboard#account-info" class="sidebar-link <%= activeMenu === 'account' ? 'active' : '' %>">
+            <i class="bi bi-person-circle"></i> My Account
+        </a>
+    <% } %>
 
     <!-- LOGOUT -->
     <form action="/auth/logout" method="POST">
@@ -64,7 +56,7 @@
                     </div>
 
                     <div class="text-white-50" style="font-size:11px;">
-                        Customer Account
+                        <%= customer.role === 'admin' ? 'Administrator' : 'Customer Account' %>
                     </div>
                 </div>
 

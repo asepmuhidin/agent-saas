@@ -1,5 +1,7 @@
 const nodemailer = require('nodemailer');
+const { google } = require('googleapis');
 const { encrypt, decrypt } = require('../services/encryptionService');
+const { createOAuthClient } = require('../services/googleAuthService');
 
 const db = require('../config/database');
 
@@ -106,6 +108,8 @@ exports.selectAgent = async (req, res) => {
             type: 'success',
             text: `${agentType.name} berhasil ditambahkan.`
         };
+
+        return res.redirect('/dashboard');
 
     } catch (error) {
         console.error('Select agent error:', error);
@@ -482,6 +486,121 @@ exports.testEmailConnection = async (req, res) => {
         if (transporter) {
             transporter.close();
         }
+    }
+
+    return res.redirect(`/agents/${agentId}/configure`);
+};
+
+// Mengirim email tes ke alamat akun yang sudah terhubung
+exports.sendTestEmail = async (req, res) => {
+    const customerId = req.session.customer.id;
+    const agentId = Number(req.params.id);
+    let transporter = null;
+
+    try {
+        if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+            return res.status(400).send('ID Agent tidak valid.');
+        }
+
+        const [accounts] = await db.query(
+            `SELECT ea.id, ea.provider, ea.email_address, ea.username,
+                    ea.password_encrypted, ea.google_refresh_token_encrypted,
+                    ea.smtp_host, ea.smtp_port, ea.smtp_security,
+                    ea.connection_status
+             FROM email_accounts ea
+             JOIN agents a ON a.id = ea.agent_id
+             JOIN agent_types at ON at.id = a.agent_type_id
+             WHERE a.id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (accounts.length === 0) {
+            req.session.flashMessage = {
+                type: 'warning',
+                text: 'Konfigurasi akun email tidak ditemukan.'
+            };
+            return res.redirect(`/agents/${agentId}/configure`);
+        }
+
+        const emailAccount = accounts[0];
+        if (!['imap_smtp', 'gmail'].includes(emailAccount.provider) ||
+            emailAccount.connection_status !== 'connected') {
+            req.session.flashMessage = {
+                type: 'warning',
+                text: 'Email tes hanya dapat dikirim melalui akun email yang sudah terhubung.'
+            };
+            return res.redirect(`/agents/${agentId}/configure`);
+        }
+
+        const subject = 'Email tes - Email Assistant';
+        const body = 'Email tes berhasil dikirim. Konfigurasi akun Anda siap digunakan oleh Email Assistant.';
+
+        if (emailAccount.provider === 'gmail') {
+            if (!emailAccount.google_refresh_token_encrypted) {
+                throw new Error('Refresh token Gmail tidak tersedia.');
+            }
+
+            const oauth2Client = createOAuthClient();
+            oauth2Client.setCredentials({
+                refresh_token: decrypt(emailAccount.google_refresh_token_encrypted)
+            });
+
+            const gmail = google.gmail({ version: 'v1', auth: oauth2Client });
+            const rawMessage = [
+                `To: ${emailAccount.email_address}`,
+                `From: ${emailAccount.email_address}`,
+                `Subject: ${subject}`,
+                'MIME-Version: 1.0',
+                'Content-Type: text/plain; charset="UTF-8"',
+                'Content-Transfer-Encoding: 8bit',
+                '',
+                body
+            ].join('\r\n');
+
+            await gmail.users.messages.send({
+                userId: 'me',
+                requestBody: {
+                    raw: Buffer.from(rawMessage, 'utf8').toString('base64url')
+                }
+            });
+        } else {
+            transporter = nodemailer.createTransport({
+                host: emailAccount.smtp_host,
+                port: Number(emailAccount.smtp_port),
+                secure: emailAccount.smtp_security === 'ssl',
+                requireTLS: emailAccount.smtp_security === 'starttls',
+                auth: {
+                    user: emailAccount.username,
+                    pass: decrypt(emailAccount.password_encrypted)
+                },
+                connectionTimeout: 15000,
+                greetingTimeout: 15000,
+                socketTimeout: 20000
+            });
+
+            await transporter.sendMail({
+                from: emailAccount.email_address,
+                to: emailAccount.email_address,
+                subject,
+                text: body
+            });
+        }
+
+        req.session.flashMessage = {
+            type: 'success',
+            text: `Email tes berhasil dikirim ke ${emailAccount.email_address}.`
+        };
+    } catch (error) {
+        console.error('Test email send failed:', error);
+        req.session.flashMessage = {
+            type: 'danger',
+            text: 'Email tes gagal dikirim. Periksa koneksi akun email dan coba lagi.'
+        };
+    } finally {
+        if (transporter) transporter.close();
     }
 
     return res.redirect(`/agents/${agentId}/configure`);

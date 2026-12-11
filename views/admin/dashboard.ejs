@@ -1,0 +1,162 @@
+<div class="mb-4">
+    <span class="badge bg-primary-subtle text-primary mb-2">ADMINISTRATION</span>
+    <h3 class="fw-bold mb-2">Dashboard Admin</h3>
+    <p class="text-muted mb-0">Kelola pendaftaran customer dan status agent mereka.</p>
+</div>
+
+<div class="page-card p-3 p-md-4 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Agent Customer</h5>
+            <div class="text-muted small">Approve agent baru atau ubah status agent yang sudah aktif.</div>
+        </div>
+        <span class="badge bg-primary-subtle text-primary"><%= agents.length %> agent</span>
+    </div>
+
+    <% if (agents.length === 0) { %>
+        <div class="text-center text-muted py-5">Belum ada agent dari customer.</div>
+    <% } else { %>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Agent</th>
+                        <th>Pemilik</th>
+                        <th>Status Agent</th>
+                        <th>Status Customer</th>
+                        <th class="text-end">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% agents.forEach(agent => { %>
+                        <tr>
+                            <td>
+                                <div class="fw-semibold"><%= agent.agent_name %></div>
+                                <small class="text-muted"><%= agent.agent_type_name %></small>
+                            </td>
+                            <td>
+                                <div><%= agent.customer_name %></div>
+                                <small class="text-muted"><%= agent.customer_email %></small>
+                            </td>
+                            <td>
+                                <% if (agent.agent_status === 'active') { %>
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                <% } else if (agent.agent_status === 'stopped') { %>
+                                    <span class="badge bg-secondary-subtle text-secondary">Stopped</span>
+                                <% } else if (agent.agent_status === 'failed') { %>
+                                    <span class="badge bg-danger-subtle text-danger">Failed</span>
+                                <% } else if (agent.agent_status === 'provisioning') { %>
+                                    <span class="badge bg-info-subtle text-info">Provisioning</span>
+                                <% } else { %>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis"><%= agent.agent_status %></span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (agent.customer_status === 'active') { %>
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                <% } else { %>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis"><%= agent.customer_status %></span>
+                                <% } %>
+                            </td>
+                            <td class="text-end">
+                                <% if (agent.customer_status === 'active' && agent.agent_status === 'pending') { %>
+                                    <form action="/admin/agents/<%= agent.id %>/status" method="POST">
+                                        <input type="hidden" name="current_status" value="pending">
+                                        <input type="hidden" name="status" value="active">
+                                        <button type="submit" class="btn btn-sm btn-success">
+                                            <i class="bi bi-check-circle me-1"></i>Approve
+                                        </button>
+                                    </form>
+                                <% } else if (agent.customer_status === 'active' && agent.agent_status === 'active') { %>
+                                    <form action="/admin/agents/<%= agent.id %>/status" method="POST">
+                                        <input type="hidden" name="current_status" value="active">
+                                        <input type="hidden" name="status" value="stopped">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Pause</button>
+                                    </form>
+                                <% } else if (agent.customer_status === 'active' && agent.agent_status === 'stopped') { %>
+                                    <form action="/admin/agents/<%= agent.id %>/status" method="POST">
+                                        <input type="hidden" name="current_status" value="stopped">
+                                        <input type="hidden" name="status" value="active">
+                                        <button type="submit" class="btn btn-sm btn-outline-success">Aktifkan</button>
+                                    </form>
+                                <% } else { %>
+                                    <span class="text-muted small">-</span>
+                                <% } %>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</div>
+
+<% if (flashMessage) { %>
+    <div class="alert alert-<%= flashMessage.type %> alert-dismissible fade show" role="alert">
+        <%= flashMessage.text %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+<% } %>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <div class="text-muted small mb-2">Menunggu Persetujuan</div>
+            <h3 class="fw-bold mb-0"><%= counts.pending_count || 0 %></h3>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <div class="text-muted small mb-2">Customer Aktif</div>
+            <h3 class="fw-bold mb-0"><%= counts.active_count || 0 %></h3>
+        </div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="stat-card">
+            <div class="text-muted small mb-2">Ditangguhkan</div>
+            <h3 class="fw-bold mb-0"><%= counts.suspended_count || 0 %></h3>
+        </div>
+    </div>
+</div>
+
+<div class="page-card p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Pendaftaran Menunggu</h5>
+        <span class="badge bg-warning-subtle text-warning-emphasis"><%= pendingCustomers.length %></span>
+    </div>
+
+    <% if (pendingCustomers.length === 0) { %>
+        <div class="text-center text-muted py-5">Tidak ada pendaftaran yang menunggu persetujuan.</div>
+    <% } else { %>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Nama</th>
+                        <th>Email</th>
+                        <th>Telepon</th>
+                        <th>Terdaftar</th>
+                        <th class="text-end">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% pendingCustomers.forEach(pendingCustomer => { %>
+                        <tr>
+                            <td class="fw-semibold"><%= pendingCustomer.name %></td>
+                            <td><%= pendingCustomer.email %></td>
+                            <td><%= pendingCustomer.phone || '-' %></td>
+                            <td><%= new Date(pendingCustomer.created_at).toLocaleString('id-ID') %></td>
+                            <td class="text-end">
+                                <form action="/admin/users/<%= pendingCustomer.user_id %>/approve" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-circle me-1"></i>Setujui
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</div>

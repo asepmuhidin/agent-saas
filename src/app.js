@@ -6,6 +6,7 @@ const db = require('./config/database');
 const authRoutes = require('./routes/authRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
 const agentRoutes = require('./routes/agentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 
 require('dotenv').config();
@@ -46,12 +47,17 @@ app.use(express.static(path.join(__dirname, '../public')));
 // Routes
 app.use('/auth', authRoutes);
 app.use('/dashboard', dashboardRoutes);
+app.use('/admin', adminRoutes);
 app.use('/agents', agentRoutes);
 
 
 // Halaman utama
 // Halaman utama
 app.get('/', (req, res) => {
+    if (req.session.user) {
+        return res.redirect(req.session.user.role === 'admin' ? '/admin' : '/dashboard');
+    }
+
     if (req.session.customer) {
         return res.redirect('/dashboard');
     }

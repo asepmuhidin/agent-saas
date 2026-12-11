@@ -100,6 +100,27 @@
 
                     <div class="d-flex flex-column flex-sm-row gap-2">
 
+                        <% if (agent.connection_status === 'connected') { %>
+
+                            <form action="/agents/<%= agent.id %>/send-test-email"
+                                  method="POST"
+                                  data-send-test-email-form>
+                                <button type="submit"
+                                        class="btn btn-outline-success btn-sm"
+                                        data-send-test-email-button>
+                                    <span data-send-test-email-idle>
+                                        <i class="bi bi-send me-1"></i>
+                                        Kirim Email Tes
+                                    </span>
+                                    <span data-send-test-email-loading class="d-none">
+                                        <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                                        Mengirim email tes...
+                                    </span>
+                                </button>
+                            </form>
+
+                        <% } %>
+
                         <% if (agent.provider === 'imap_smtp' && agent.connection_status !== 'connected') { %>
 
                             <button type="button"
@@ -549,19 +570,24 @@
         </div>
 
         <script>
-            let connectionTestInProgress = false;
+            let emailOperationInProgress = false;
             const connectionTestOverlay = document.querySelector('[data-test-connection-overlay]');
+            const testOverlayMessage = connectionTestOverlay.querySelector('.fw-semibold');
 
-            document.querySelectorAll('[data-test-connection-form]').forEach(form => {
+            document.querySelectorAll('[data-test-connection-form], [data-send-test-email-form]').forEach(form => {
                 form.addEventListener('submit', () => {
-                    connectionTestInProgress = true;
-                    const button = form.querySelector('[data-test-connection-button]');
-                    const idleLabel = form.querySelector('[data-test-connection-idle]');
-                    const loadingLabel = form.querySelector('[data-test-connection-loading]');
+                    emailOperationInProgress = true;
+                    const isConnectionTest = form.matches('[data-test-connection-form]');
+                    const button = form.querySelector(isConnectionTest ? '[data-test-connection-button]' : '[data-send-test-email-button]');
+                    const idleLabel = form.querySelector(isConnectionTest ? '[data-test-connection-idle]' : '[data-send-test-email-idle]');
+                    const loadingLabel = form.querySelector(isConnectionTest ? '[data-test-connection-loading]' : '[data-send-test-email-loading]');
 
                     button.disabled = true;
                     idleLabel.classList.add('d-none');
                     loadingLabel.classList.remove('d-none');
+                    testOverlayMessage.textContent = isConnectionTest
+                        ? 'Sedang menguji koneksi email...'
+                        : 'Sedang mengirim email tes...';
                     connectionTestOverlay.classList.remove('d-none');
                     connectionTestOverlay.classList.add('d-flex');
                     connectionTestOverlay.setAttribute('aria-hidden', 'false');
@@ -569,8 +595,8 @@
             });
 
             document.addEventListener('click', event => {
-                if (connectionTestInProgress &&
-                    !event.target.closest('[data-test-connection-form]')) {
+                if (emailOperationInProgress &&
+                    !event.target.closest('[data-test-connection-form], [data-send-test-email-form]')) {
                     event.preventDefault();
                     event.stopImmediatePropagation();
                 }

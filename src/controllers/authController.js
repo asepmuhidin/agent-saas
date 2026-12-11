@@ -11,8 +11,9 @@ exports.showRegister = (req, res) => {
     });
 };
 
-// Memproses registrasi customer
+// Memproses registrasi user dan profil customer
 exports.register = async (req, res) => {
+    let connection;
     try {
         const { name, email, phone, password, confirmPassword } = req.body;
 
@@ -46,17 +47,22 @@ exports.register = async (req, res) => {
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 12);
 
-        // Simpan customer ke database
-        await db.query(
-            `INSERT INTO customers (name, email, password, phone, status)
-             VALUES (?, ?, ?, ?, 'pending')`,
-            [
-                name.trim(),
-                normalizedEmail,
-                hashedPassword,
-                phone ? phone.trim() : null
-            ]
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+
+        const [userResult] = await connection.query(
+            `INSERT INTO users (email, password, role, status)
+             VALUES (?, ?, 'customer', 'pending')`,
+            [normalizedEmail, hashedPassword]
         );
+
+        await connection.query(
+            `INSERT INTO customers (user_id, name, phone)
+             VALUES (?, ?, ?)`,
+            [userResult.insertId, name.trim(), phone ? phone.trim() : null]
+        );
+
+        await connection.commit();
 
         return res.render('register', {
             error: null,
@@ -65,6 +71,13 @@ exports.register = async (req, res) => {
         });
 
     } catch (error) {
+        if (connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Registration rollback error:', rollbackError);
+            }
+        }
         console.error('Registration error:', error);
 
         if (error.code === 'ER_DUP_ENTRY') {
@@ -88,6 +101,8 @@ exports.register = async (req, res) => {
                 phone: req.body.phone
             }
         });
+    } finally {
+        if (connection) connection.release();
     }
 };
 
@@ -100,7 +115,7 @@ exports.showLogin = (req, res) => {
     });
 };
 
-// Memproses login customer
+// Memproses login user lalu mengarahkan sesuai role
 exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
@@ -114,23 +129,28 @@ exports.login = async (req, res) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        const [customers] = await db.query(
-            'SELECT id, name, email, password, status FROM customers WHERE email = ? LIMIT 1',
+        const [users] = await db.query(
+            `SELECT u.id AS user_id, u.email, u.password, u.role, u.status,
+                    c.id AS customer_id, c.name
+             FROM users u
+             LEFT JOIN customers c ON c.user_id = u.id
+             WHERE u.email = ?
+             LIMIT 1`,
             [normalizedEmail]
         );
 
-        if (customers.length === 0) {
+        if (users.length === 0) {
             return res.status(401).render('login', {
                 error: 'Email atau password salah.',
                 old: { email }
             });
         }
 
-        const customer = customers[0];
+        const user = users[0];
 
         const passwordMatch = await bcrypt.compare(
             password,
-            customer.password
+            user.password
         );
 
         if (!passwordMatch) {
@@ -140,8 +160,8 @@ exports.login = async (req, res) => {
             });
         }
 
-        if (customer.status !== 'active') {
-            const message = customer.status === 'pending'
+        if (user.status !== 'active') {
+            const message = user.status === 'pending'
                 ? 'Akun Anda masih menunggu aktivasi.'
                 : 'Akun Anda sedang ditangguhkan.';
 
@@ -150,6 +170,15 @@ exports.login = async (req, res) => {
                 old: { email }
             });
         }
+
+        if (user.role === 'customer' && !user.customer_id) {
+            return res.status(403).render('login', {
+                error: 'Profil customer tidak ditemukan. Hubungi administrator.',
+                old: { email }
+            });
+        }
+
+        await db.query('UPDATE users SET last_login_at = NOW() WHERE id = ?', [user.user_id]);
 
         // Regenerasi session untuk mencegah session fixation
         req.session.regenerate((err) => {
@@ -161,13 +190,29 @@ exports.login = async (req, res) => {
                 });
             }
 
-            req.session.customer = {
-                id: customer.id,
-                name: customer.name,
-                email: customer.email
+            req.session.user = {
+                id: user.user_id,
+                role: user.role,
+                email: user.email
             };
 
-            res.redirect('/dashboard');
+            if (user.role === 'admin') {
+                req.session.customer = {
+                    name: user.email,
+                    email: user.email,
+                    role: 'admin'
+                };
+                return res.redirect('/admin');
+            }
+
+            req.session.customer = {
+                id: user.customer_id,
+                name: user.name,
+                email: user.email,
+                role: 'customer'
+            };
+
+            return res.redirect('/dashboard');
         });
 
     } catch (error) {
