@@ -1,6 +1,7 @@
 
 const bcrypt = require('bcrypt');
 const db = require('../config/database');
+const { createResetToken, hashToken, sendResetEmail } = require('../services/passwordResetService');
 
 // Menampilkan halaman registrasi
 exports.showRegister = (req, res) => {
@@ -113,6 +114,141 @@ exports.showLogin = (req, res) => {
         error: null,
         old: {}
     });
+};
+
+exports.showForgotPassword = (req, res) => {
+    res.render('forgot-password', { error: null, success: null, old: {} });
+};
+
+exports.requestPasswordReset = async (req, res) => {
+    const email = String(req.body.email || '').trim().toLowerCase();
+
+    if (!email) {
+        return res.status(400).render('forgot-password', {
+            error: 'Email wajib diisi.',
+            success: null,
+            old: { email }
+        });
+    }
+
+    try {
+        const [users] = await db.query(
+            `SELECT id, email FROM users WHERE email = ? LIMIT 1`,
+            [email]
+        );
+
+        if (users.length === 0) {
+            return res.status(404).render('forgot-password', {
+                error: 'Email tidak terdaftar.',
+                success: null,
+                old: { email }
+            });
+        }
+
+        const reset = createResetToken();
+        await db.query(
+            `DELETE FROM password_reset_tokens WHERE user_id = ? AND used_at IS NULL`,
+            [users[0].id]
+        );
+        await db.query(
+            `INSERT INTO password_reset_tokens (user_id, token_hash, expires_at)
+             VALUES (?, ?, ?)`,
+            [users[0].id, reset.tokenHash, reset.expiresAt]
+        );
+        await sendResetEmail({ email: users[0].email, token: reset.token });
+
+        return res.render('forgot-password', {
+            error: null,
+            success: 'Email berhasil dikirim. Silakan periksa inbox atau folder spam untuk link reset password.',
+            old: {}
+        });
+    } catch (error) {
+        console.error('Password reset request error:', error);
+        return res.status(500).render('forgot-password', {
+            error: 'Email reset password gagal dikirim. Periksa konfigurasi email server.',
+            success: null,
+            old: { email }
+        });
+    }
+};
+
+exports.showResetPassword = async (req, res) => {
+    const token = String(req.params.token || '');
+    const tokenHash = hashToken(token);
+
+    try {
+        const [tokens] = await db.query(
+            `SELECT id FROM password_reset_tokens
+             WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()
+             LIMIT 1`,
+            [tokenHash]
+        );
+
+        return res.render('reset-password', {
+            token,
+            valid: tokens.length > 0,
+            error: null,
+            success: null
+        });
+    } catch (error) {
+        console.error('Show reset password error:', error);
+        return res.status(500).render('reset-password', {
+            token,
+            valid: false,
+            error: 'Link reset password tidak dapat diproses.',
+            success: null
+        });
+    }
+};
+
+exports.resetPassword = async (req, res) => {
+    const token = String(req.body.token || '');
+    const password = String(req.body.password || '');
+    const confirmPassword = String(req.body.confirmPassword || '');
+    const renderError = (error) => res.status(400).render('reset-password', {
+        token,
+        valid: true,
+        error,
+        success: null
+    });
+
+    if (password.length < 8) return renderError('Password minimal 8 karakter.');
+    if (password !== confirmPassword) return renderError('Konfirmasi password tidak cocok.');
+
+    let connection;
+    try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        const [tokens] = await connection.query(
+            `SELECT id, user_id FROM password_reset_tokens
+             WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW()
+             LIMIT 1 FOR UPDATE`,
+            [hashToken(token)]
+        );
+
+        if (tokens.length === 0) {
+            await connection.rollback();
+            return res.status(400).render('reset-password', {
+                token, valid: false, error: 'Link reset password tidak valid atau sudah kedaluwarsa.', success: null
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 12);
+        await connection.query('UPDATE users SET password = ? WHERE id = ?', [hashedPassword, tokens[0].user_id]);
+        await connection.query('UPDATE password_reset_tokens SET used_at = NOW() WHERE id = ?', [tokens[0].id]);
+        await connection.commit();
+
+        return res.render('reset-password', {
+            token: '', valid: false, error: null,
+            success: 'Password berhasil diubah. Silakan login kembali.'
+        });
+    } catch (error) {
+        if (connection) await connection.rollback().catch(() => {});
+        console.error('Reset password error:', error);
+        return renderError('Password gagal diubah. Silakan coba kembali.');
+    } finally {
+        if (connection) connection.release();
+    }
 };
 
 // Memproses login user lalu mengarahkan sesuai role

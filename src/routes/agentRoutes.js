@@ -17,6 +17,18 @@ router.get(
     agentController.showEmailConfig
 );
 
+router.get(
+    '/:id/telegram/connect',
+    requireAuth,
+    agentController.showTelegramConnect
+);
+
+router.post(
+    '/:id/telegram/test',
+    requireAuth,
+    agentController.sendTelegramTest
+);
+
 
 router.get(
     '/:id/google/connect',

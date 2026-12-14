@@ -182,6 +182,71 @@
         <% } %>
 
 
+        <!-- TELEGRAM CONNECTION -->
+        <% if (agent.email_account_id && agent.connection_status === 'connected') { %>
+        <div class="page-card p-3 p-md-4 mb-4">
+
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+                <div class="d-flex align-items-center gap-3">
+
+                    <div class="provider-icon" style="background:#e0f2fe; color:#0284c7;">
+                        <i class="bi bi-telegram"></i>
+                    </div>
+
+                    <div>
+                        <div class="small text-muted mb-1">Telegram Notification</div>
+                        <div class="fw-bold">Kirim laporan email ke Telegram</div>
+                            <% if (agent.telegram_connection_status === 'connected') { %>
+                                <div class="mt-2">
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle me-1"></i>Connected
+                                    </span>
+                                    <% if (agent.telegram_username) { %>
+                                        <span class="small text-muted ms-1">@<%= agent.telegram_username %></span>
+                                    <% } %>
+                                </div>
+                            <% } else if (agent.telegram_connection_status === 'pending') { %>
+                                <div class="mt-2">
+                                    <span class="badge bg-warning text-dark">Menunggu koneksi</span>
+                                </div>
+                            <% } else { %>
+                                <div class="small text-muted mt-1">
+                                    Hubungkan Telegram customer untuk menerima ringkasan email masuk.
+                                </div>
+                            <% } %>
+                    </div>
+
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row gap-2">
+                    <% if (agent.telegram_connection_status === 'connected') { %>
+                        <form action="/agents/<%= agent.id %>/telegram/test" method="POST">
+                            <button type="submit" class="btn btn-outline-success btn-sm">
+                                <i class="bi bi-send me-1"></i>
+                                Kirim Pesan Tes
+                            </button>
+                        </form>
+                        <a href="/agents/<%= agent.id %>/telegram/connect"
+                           class="btn btn-outline-success btn-sm">
+                            <i class="bi bi-telegram me-1"></i>
+                            Lihat Koneksi Telegram
+                        </a>
+                    <% } else { %>
+                        <a href="/agents/<%= agent.id %>/telegram/connect"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="bi bi-telegram me-1"></i>
+                            Hubungkan Telegram
+                        </a>
+                    <% } %>
+                </div>
+
+            </div>
+
+        </div>
+        <% } %>
+
+
         <!-- PROVIDER SELECTION -->
         <% if (!agent.email_account_id) { %>
 

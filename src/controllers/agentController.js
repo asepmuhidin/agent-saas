@@ -2,6 +2,12 @@ const nodemailer = require('nodemailer');
 const { google } = require('googleapis');
 const { encrypt, decrypt } = require('../services/encryptionService');
 const { createOAuthClient } = require('../services/googleAuthService');
+const {
+    createTelegramLink,
+    getBotUsername,
+    getTelegramDeepLink,
+    sendTelegramMessage
+} = require('../services/telegramService');
 
 const db = require('../config/database');
 
@@ -142,10 +148,14 @@ const showEmailConfig = async (req, res) => {
                 ea.smtp_port,
                 ea.smtp_security,
                 ea.username,
-                ea.connection_status
+                ea.connection_status,
+                ta.connection_status AS telegram_connection_status,
+                ta.telegram_username,
+                ta.connected_at AS telegram_connected_at
              FROM agents a
              JOIN agent_types at ON at.id = a.agent_type_id
              LEFT JOIN email_accounts ea ON ea.agent_id = a.id
+             LEFT JOIN telegram_accounts ta ON ta.agent_id = a.id
              WHERE a.id = ?
                AND a.customer_id = ?
                AND at.code = 'email-assistant'
@@ -182,6 +192,127 @@ const showEmailConfig = async (req, res) => {
 };
 
 exports.showEmailConfig = showEmailConfig;
+
+exports.showTelegramConnect = async (req, res) => {
+    const customerId = req.session.customer.id;
+    const agentId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+        return res.status(400).send('ID Agent tidak valid.');
+    }
+
+    try {
+        const [agents] = await db.query(
+            `SELECT a.id, a.agent_name, ea.connection_status AS email_connection_status,
+                    ta.connection_status AS telegram_connection_status,
+                    ta.telegram_username, ta.chat_id, ta.link_token_expires_at,
+                    ta.connected_at
+             FROM agents a
+             JOIN agent_types at ON at.id = a.agent_type_id
+             LEFT JOIN email_accounts ea ON ea.agent_id = a.id
+             LEFT JOIN telegram_accounts ta ON ta.agent_id = a.id
+             WHERE a.id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (agents.length === 0) {
+            return res.status(404).send('Email Assistant tidak ditemukan.');
+        }
+
+        const agent = agents[0];
+        if (agent.email_connection_status !== 'connected') {
+            return res.redirect(`/agents/${agentId}/configure`);
+        }
+
+        let linkToken = null;
+        if (agent.telegram_connection_status !== 'connected') {
+            const telegramLink = createTelegramLink();
+            linkToken = telegramLink.token;
+            await db.query(
+                `INSERT INTO telegram_accounts
+                    (agent_id, link_token, link_token_expires_at, connection_status)
+                 VALUES (?, ?, ?, 'pending')
+                 ON DUPLICATE KEY UPDATE
+                    link_token = VALUES(link_token),
+                    link_token_expires_at = VALUES(link_token_expires_at),
+                    connection_status = 'pending',
+                    last_error = NULL`,
+                [agentId, telegramLink.token, telegramLink.expiresAt]
+            );
+        }
+
+        return res.render('agents/telegram-connect', {
+            layout: 'layouts/main',
+            pageTitle: 'Connect Telegram',
+            pageSubtitle: 'Hubungkan Telegram ke Email Assistant',
+            activeMenu: 'my-agents',
+            pageCss: '/css/email-config.css',
+            customer: req.session.customer,
+            agent,
+            botUsername: getBotUsername(),
+            telegramLink: linkToken ? getTelegramDeepLink(linkToken) : null,
+            linkExpiresAt: linkToken ? new Date(Date.now() + 15 * 60 * 1000) : null
+        });
+    } catch (error) {
+        console.error('Telegram connect page error:', error);
+        return res.status(500).send('Gagal membuka koneksi Telegram.');
+    }
+};
+
+exports.sendTelegramTest = async (req, res) => {
+    const customerId = req.session.customer.id;
+    const agentId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+        return res.status(400).send('ID Agent tidak valid.');
+    }
+
+    try {
+        const [accounts] = await db.query(
+            `SELECT ta.chat_id
+             FROM agents a
+             JOIN agent_types at ON at.id = a.agent_type_id
+             JOIN email_accounts ea ON ea.agent_id = a.id
+             JOIN telegram_accounts ta ON ta.agent_id = a.id
+             WHERE a.id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'
+               AND ea.connection_status = 'connected'
+               AND ta.connection_status = 'connected'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (accounts.length === 0 || !accounts[0].chat_id) {
+            req.session.flashMessage = {
+                type: 'warning',
+                text: 'Telegram belum terhubung atau akun email belum connected.'
+            };
+            return res.redirect(`/agents/${agentId}/configure`);
+        }
+
+        await sendTelegramMessage(
+            accounts[0].chat_id,
+            'Pesan tes berhasil dikirim dari Email Assistant. Koneksi Telegram Anda aktif.'
+        );
+
+        req.session.flashMessage = {
+            type: 'success',
+            text: 'Pesan tes berhasil dikirim ke Telegram.'
+        };
+    } catch (error) {
+        console.error('Telegram test message error:', error);
+        req.session.flashMessage = {
+            type: 'danger',
+            text: 'Pesan tes gagal dikirim ke Telegram.'
+        };
+    }
+
+    return res.redirect(`/agents/${agentId}/configure`);
+};
 
 // Menyimpan konfigurasi Email Manual
 exports.saveEmailConfig = async (req, res) => {

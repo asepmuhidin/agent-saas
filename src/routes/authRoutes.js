@@ -12,6 +12,11 @@ router.post('/register', authController.register);
 router.get('/login', authController.showLogin);
 router.post('/login', authController.login);
 
+router.get('/forgot-password', authController.showForgotPassword);
+router.post('/forgot-password', authController.requestPasswordReset);
+router.get('/reset-password/:token', authController.showResetPassword);
+router.post('/reset-password', authController.resetPassword);
+
 
 router.get(
     '/google/callback',

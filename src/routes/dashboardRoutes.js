@@ -21,7 +21,9 @@ router.get('/', requireAuth, async (req, res) => {
              FROM agents a
              LEFT JOIN email_accounts ea ON ea.agent_id = a.id
              WHERE a.customer_id = ?
-             ORDER BY a.created_at DESC`,
+             ORDER BY
+                CASE a.status WHEN 'active' THEN 0 ELSE 1 END,
+                a.agent_name ASC`,
             [customerId]
         );
 
