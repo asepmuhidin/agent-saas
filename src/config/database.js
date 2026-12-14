@@ -1,6 +1,8 @@
 const mysql = require('mysql2/promise');
 require('dotenv').config();
 
+const useSsl = process.env.DB_SSL === 'true';
+
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
@@ -10,14 +12,15 @@ const pool = mysql.createPool({
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
-    // Pakai TLS agar koneksi terenkripsi; mysql2 tidak perlu meminta RSA
-    // public key dari server (cara ini menggantikan allowPublicKeyRetrieval).
-    // rejectUnauthorized: false karena MySQL memakai sertifikat self-signed
-    // bawaan. Untuk produksi, verifikasi sertifikat dengan CA proper.
-    ssl: {
-        rejectUnauthorized: false,
-        minVersion: 'TLSv1.2'
-    }
+    // Aktifkan hanya jika server MySQL memang mendukung koneksi TLS.
+    // Server saat ini tidak mendukung SSL, sehingga memaksa opsi ini
+    // menyebabkan HANDSHAKE_NO_SSL_SUPPORT saat login.
+    ...(useSsl ? {
+        ssl: {
+            rejectUnauthorized: false,
+            minVersion: 'TLSv1.2'
+        }
+    } : {})
 });
 
 module.exports = pool;

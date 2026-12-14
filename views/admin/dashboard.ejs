@@ -4,6 +4,77 @@
     <p class="text-muted mb-0">Kelola pendaftaran customer dan status agent mereka.</p>
 </div>
 
+<% if (activeMenu === 'admin-users') { %>
+<div class="page-card p-3 p-md-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-1">Semua User</h5>
+            <div class="text-muted small">Daftar seluruh akun yang terdaftar di aplikasi.</div>
+        </div>
+        <span class="badge bg-primary-subtle text-primary"><%= users.length %> user</span>
+    </div>
+
+    <% if (users.length === 0) { %>
+        <div class="text-center text-muted py-5">Belum ada user terdaftar.</div>
+    <% } else { %>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Terakhir Login</th>
+                        <th>Terdaftar</th>
+                        <th class="text-end">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% users.forEach(user => { %>
+                        <tr>
+                            <td>
+                                <div class="fw-semibold"><%= user.name || user.email %></div>
+                                <% if (user.name) { %>
+                                    <small class="text-muted"><%= user.email %></small>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (user.role === 'admin') { %>
+                                    <span class="badge bg-primary-subtle text-primary">Administrator</span>
+                                <% } else { %>
+                                    <span class="badge bg-secondary-subtle text-secondary">Customer</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (user.status === 'active') { %>
+                                    <span class="badge bg-success-subtle text-success">Active</span>
+                                <% } else if (user.status === 'suspended') { %>
+                                    <span class="badge bg-danger-subtle text-danger">Suspended</span>
+                                <% } else { %>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+                                <% } %>
+                            </td>
+                            <td><%= user.last_login_at ? new Date(user.last_login_at).toLocaleString('id-ID') : '-' %></td>
+                            <td><%= new Date(user.created_at).toLocaleString('id-ID') %></td>
+                            <td class="text-end">
+                                <form action="/admin/users/<%= user.user_id %>/status" method="POST" class="d-flex gap-2 justify-content-end">
+                                    <select name="status" class="form-select form-select-sm" style="max-width:130px" aria-label="Status user">
+                                        <option value="active" <%= user.status === 'active' ? 'selected' : '' %>>Active</option>
+                                        <option value="pending" <%= user.status === 'pending' ? 'selected' : '' %>>Pending</option>
+                                        <option value="suspended" <%= user.status === 'suspended' ? 'selected' : '' %>>Suspended</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">Simpan</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    <% } %>
+</div>
+
+<% } else { %>
 <div class="page-card p-3 p-md-4 mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
@@ -90,6 +161,7 @@
         </div>
     <% } %>
 </div>
+<% } %>
 
 <% if (flashMessage) { %>
     <div class="alert alert-<%= flashMessage.type %> alert-dismissible fade show" role="alert">
@@ -98,6 +170,7 @@
     </div>
 <% } %>
 
+<% if (activeMenu === 'admin-users') { %>
 <div class="row g-3 mb-4">
     <div class="col-12 col-md-4">
         <div class="stat-card">
@@ -118,6 +191,7 @@
         </div>
     </div>
 </div>
+<% } %>
 
 <div class="page-card p-3 p-md-4">
     <div class="d-flex justify-content-between align-items-center mb-3">

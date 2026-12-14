@@ -1,0 +1,82 @@
+<div class="mb-4">
+    <span class="badge bg-primary-subtle text-primary mb-2">ADMINISTRATION</span>
+    <h3 class="fw-bold mb-2">Manajemen Agent Types</h3>
+    <p class="text-muted mb-0">Kelola jenis AI Agent yang tersedia untuk customer.</p>
+</div>
+
+<% if (flashMessage) { %>
+    <div class="alert alert-<%= flashMessage.type %> alert-dismissible fade show" role="alert">
+        <%= flashMessage.text %>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
+    </div>
+<% } %>
+
+<div class="page-card p-3 p-md-4 mb-4">
+    <h5 class="fw-bold mb-3">Tambah Agent Type</h5>
+    <form action="/admin/agent-types" method="POST" class="row g-3">
+        <div class="col-md-3">
+            <label class="form-label">Code</label>
+            <input type="text" name="code" class="form-control" placeholder="email-assistant" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Nama</label>
+            <input type="text" name="name" class="form-control" required>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Deskripsi</label>
+            <input type="text" name="description" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-plus-circle me-1"></i>Tambah</button>
+        </div>
+    </form>
+</div>
+
+<div class="page-card p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Daftar Agent Types</h5>
+        <span class="badge bg-primary-subtle text-primary"><%= agentTypes.length %> type</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Nama</th>
+                    <th>Deskripsi</th>
+                    <th>Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% agentTypes.forEach(agentType => { %>
+                    <tr>
+                        <form id="edit-agent-type-<%= agentType.id %>" action="/admin/agent-types/<%= agentType.id %>" method="POST"></form>
+                        <td><input form="edit-agent-type-<%= agentType.id %>" type="text" name="code" value="<%= agentType.code %>" class="form-control form-control-sm" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></td>
+                            <td><input form="edit-agent-type-<%= agentType.id %>" type="text" name="name" value="<%= agentType.name %>" class="form-control form-control-sm" required></td>
+                            <td><input form="edit-agent-type-<%= agentType.id %>" type="text" name="description" value="<%= agentType.description || '' %>" class="form-control form-control-sm"></td>
+                            <td>
+                                <select form="edit-agent-type-<%= agentType.id %>" name="status" class="form-select form-select-sm <%= agentType.status === 'active' ? 'text-success' : 'text-danger' %>">
+                                    <option value="active" <%= agentType.status === 'active' ? 'selected' : '' %>>Active</option>
+                                    <option value="inactive" <%= agentType.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+                                </select>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <button type="submit" form="edit-agent-type-<%= agentType.id %>" class="btn btn-sm btn-outline-primary">Simpan</button>
+                                <form action="/admin/agent-types/<%= agentType.id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Hapus agent type ini?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Hapus</button>
+                                </form>
+                            </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>

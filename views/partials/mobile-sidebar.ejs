@@ -27,8 +27,14 @@
 
         <% if (customer.role === 'admin') { %>
             <div class="sidebar-label">ADMIN</div>
-            <a href="/admin" class="sidebar-link <%= activeMenu === 'admin-dashboard' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
-                <i class="bi bi-people"></i> Users &amp; Agents
+            <a href="/admin/users" class="sidebar-link <%= activeMenu === 'admin-users' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-people"></i> Users
+            </a>
+            <a href="/admin/agents" class="sidebar-link <%= activeMenu === 'admin-agents' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-robot"></i> Agents
+            </a>
+            <a href="/admin/agent-types" class="sidebar-link <%= activeMenu === 'admin-agent-types' ? 'active' : '' %>" data-bs-dismiss="offcanvas">
+                <i class="bi bi-collection"></i> Agent Types
             </a>
         <% } else { %>
             <div class="sidebar-label">MAIN MENU</div>
