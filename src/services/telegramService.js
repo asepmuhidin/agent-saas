@@ -36,8 +36,8 @@ const callTelegramApi = async (method, payload) => {
     return result.result;
 };
 
-const sendTelegramMessage = (chatId, text) =>
-    callTelegramApi('sendMessage', { chat_id: chatId, text });
+const sendTelegramMessage = (chatId, text, options = {}) =>
+    callTelegramApi('sendMessage', { chat_id: chatId, text, ...options });
 
 module.exports = {
     createTelegramLink,

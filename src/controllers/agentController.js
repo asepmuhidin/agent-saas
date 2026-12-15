@@ -1,5 +1,7 @@
 const nodemailer = require('nodemailer');
 const { google } = require('googleapis');
+const { ImapFlow } = require('imapflow');
+const { testPop3Connection } = require('../services/pop3Service');
 const { encrypt, decrypt } = require('../services/encryptionService');
 const { createOAuthClient } = require('../services/googleAuthService');
 const {
@@ -138,8 +140,10 @@ const showEmailConfig = async (req, res) => {
                 a.id,
                 a.agent_name,
                 a.status,
+                a.configuration,
                 ea.id AS email_account_id,
                 ea.provider,
+                ea.incoming_protocol,
                 ea.email_address,
                 ea.imap_host,
                 ea.imap_port,
@@ -169,6 +173,26 @@ const showEmailConfig = async (req, res) => {
             );
         }
 
+        let configuration = {};
+        try {
+            configuration = agents[0].configuration
+                ? JSON.parse(agents[0].configuration)
+                : {};
+        } catch (error) {
+            console.error('Invalid agent configuration JSON:', error);
+        }
+
+        const emailSettings = {
+            process_unread_only: true,
+            sender_filters: [],
+            report_interval_minutes: 30,
+            report_mode: 'digest',
+            active_from: '08:00',
+            active_until: '18:00',
+            auto_reply: false,
+            ...(configuration.email || {})
+        };
+
         const flashMessage = req.session.flashMessage || null;
         delete req.session.flashMessage;
 
@@ -180,6 +204,7 @@ const showEmailConfig = async (req, res) => {
             pageCss: '/css/email-config.css',
             customer: req.session.customer,
             agent: agents[0],
+            emailSettings,
             flashMessage
         });
 
@@ -192,6 +217,83 @@ const showEmailConfig = async (req, res) => {
 };
 
 exports.showEmailConfig = showEmailConfig;
+
+// Menyimpan aturan kerja Email Assistant
+exports.saveEmailAssistantSettings = async (req, res) => {
+    const customerId = req.session.customer.id;
+    const agentId = Number(req.params.id);
+
+    try {
+        if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+            return res.status(400).send('ID Agent tidak valid.');
+        }
+
+        const [agents] = await db.query(
+            `SELECT a.configuration
+             FROM agents a
+             JOIN agent_types at ON at.id = a.agent_type_id
+             WHERE a.id = ? AND a.customer_id = ? AND at.code = 'email-assistant'
+             LIMIT 1`,
+            [agentId, customerId]
+        );
+
+        if (agents.length === 0) {
+            return res.status(404).send('Email Assistant tidak ditemukan.');
+        }
+
+        const allowedIntervals = [15, 30, 60, 120];
+        const interval = Number(req.body.report_interval_minutes);
+        const reportMode = String(req.body.report_mode || 'digest');
+        const activeFrom = String(req.body.active_from || '').trim();
+        const activeUntil = String(req.body.active_until || '').trim();
+        const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+        if (!['digest', 'realtime'].includes(reportMode) ||
+            !allowedIntervals.includes(interval) ||
+            !timePattern.test(activeFrom) || !timePattern.test(activeUntil)) {
+            return res.status(400).send('Pengaturan Email Assistant tidak valid.');
+        }
+
+        let configuration = {};
+        try {
+            configuration = agents[0].configuration
+                ? JSON.parse(agents[0].configuration)
+                : {};
+        } catch (error) {
+            configuration = {};
+        }
+
+        const senderFilters = String(req.body.sender_filters || '')
+            .split(/\r?\n/)
+            .map(value => value.trim().toLowerCase())
+            .filter(Boolean)
+            .slice(0, 50);
+
+        configuration.email = {
+            process_unread_only: req.body.process_unread_only === 'on',
+            sender_filters: senderFilters,
+            report_interval_minutes: interval,
+            report_mode: reportMode,
+            active_from: activeFrom,
+            active_until: activeUntil,
+            auto_reply: false
+        };
+
+        await db.query(
+            'UPDATE agents SET configuration = ? WHERE id = ? AND customer_id = ?',
+            [JSON.stringify(configuration), agentId, customerId]
+        );
+
+        req.session.flashMessage = {
+            type: 'success',
+            text: 'Pengaturan Email Assistant berhasil disimpan.'
+        };
+        return res.redirect(`/agents/${agentId}/configure`);
+    } catch (error) {
+        console.error('Save Email Assistant settings error:', error);
+        return res.status(500).send('Gagal menyimpan pengaturan Email Assistant.');
+    }
+};
 
 exports.showTelegramConnect = async (req, res) => {
     const customerId = req.session.customer.id;
@@ -314,6 +416,43 @@ exports.sendTelegramTest = async (req, res) => {
     return res.redirect(`/agents/${agentId}/configure`);
 };
 
+exports.disconnectTelegram = async (req, res) => {
+    const customerId = req.session.customer.id;
+    const agentId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(agentId) || agentId <= 0) {
+        return res.status(400).send('ID Agent tidak valid.');
+    }
+
+    try {
+        const [result] = await db.query(
+            `DELETE ta
+             FROM telegram_accounts ta
+             JOIN agents a ON a.id = ta.agent_id
+             JOIN agent_types at ON at.id = a.agent_type_id
+             WHERE ta.agent_id = ?
+               AND a.customer_id = ?
+               AND at.code = 'email-assistant'`,
+            [agentId, customerId]
+        );
+
+        req.session.flashMessage = {
+            type: result.affectedRows > 0 ? 'success' : 'warning',
+            text: result.affectedRows > 0
+                ? 'Koneksi Telegram berhasil diputuskan. Laporan email tidak akan lagi dikirim ke akun tersebut.'
+                : 'Koneksi Telegram tidak ditemukan.'
+        };
+        return res.redirect(`/agents/${agentId}/configure`);
+    } catch (error) {
+        console.error('Telegram disconnect error:', error);
+        req.session.flashMessage = {
+            type: 'danger',
+            text: 'Koneksi Telegram gagal diputuskan. Silakan coba lagi.'
+        };
+        return res.redirect(`/agents/${agentId}/configure`);
+    }
+};
+
 // Menyimpan konfigurasi Email Manual
 exports.saveEmailConfig = async (req, res) => {
     try {
@@ -347,6 +486,7 @@ exports.saveEmailConfig = async (req, res) => {
             imap_host,
             imap_port,
             imap_security,
+            incoming_protocol,
             smtp_host,
             smtp_port,
             smtp_security
@@ -376,6 +516,10 @@ exports.saveEmailConfig = async (req, res) => {
         }
 
         const validSecurity = ['ssl', 'starttls', 'none'];
+
+        if (!['imap', 'pop3'].includes(incoming_protocol)) {
+            return res.status(400).send('Protokol email masuk tidak valid.');
+        }
 
         if (
             !validSecurity.includes(imap_security) ||
@@ -423,6 +567,7 @@ exports.saveEmailConfig = async (req, res) => {
                      email_address = ?,
                      google_subject = NULL,
                      google_refresh_token_encrypted = NULL,
+                     incoming_protocol = ?,
                      imap_host = ?,
                      imap_port = ?,
                      imap_security = ?,
@@ -436,6 +581,7 @@ exports.saveEmailConfig = async (req, res) => {
                  WHERE agent_id = ?`,
                 [
                     email,
+                    incoming_protocol,
                     imap_host.trim(),
                     imapPort,
                     imap_security,
@@ -455,6 +601,7 @@ exports.saveEmailConfig = async (req, res) => {
                 `INSERT INTO email_accounts (
                     agent_id,
                     provider,
+                    incoming_protocol,
                     email_address,
                     imap_host,
                     imap_port,
@@ -465,9 +612,10 @@ exports.saveEmailConfig = async (req, res) => {
                     username,
                     password_encrypted,
                     connection_status
-                 ) VALUES (?, 'imap_smtp', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+                 ) VALUES (?, 'imap_smtp', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
                 [
                     agentId,
+                    incoming_protocol,
                     email,
                     imap_host.trim(),
                     imapPort,
@@ -502,7 +650,10 @@ exports.testEmailConnection = async (req, res) => {
     const agentId = Number(req.params.id);
 
     let transporter = null;
+    let imapClient = null;
+    let imapLock = null;
     let emailAccount = null;
+    let connectionStage = 'SMTP';
 
     try {
         if (!Number.isSafeInteger(agentId) || agentId <= 0) {
@@ -520,7 +671,11 @@ exports.testEmailConnection = async (req, res) => {
                 ea.password_encrypted,
                 ea.smtp_host,
                 ea.smtp_port,
-                ea.smtp_security
+                ea.smtp_security,
+                ea.imap_host,
+                ea.imap_port,
+                ea.imap_security,
+                ea.incoming_protocol
              FROM email_accounts ea
              JOIN agents a ON a.id = ea.agent_id
              JOIN agent_types at ON at.id = a.agent_type_id
@@ -577,6 +732,32 @@ exports.testEmailConnection = async (req, res) => {
         // Menguji koneksi dan autentikasi SMTP
         await transporter.verify();
 
+        connectionStage = (emailAccount.incoming_protocol || 'imap').toUpperCase();
+        if (emailAccount.incoming_protocol === 'pop3') {
+            await testPop3Connection({
+                host: emailAccount.imap_host,
+                port: emailAccount.imap_port,
+                security: emailAccount.imap_security,
+                username: emailAccount.username,
+                password
+            });
+        } else {
+            // Menguji koneksi dan autentikasi IMAP untuk membaca email
+            imapClient = new ImapFlow({
+                host: emailAccount.imap_host,
+                port: Number(emailAccount.imap_port),
+                secure: emailAccount.imap_security === 'ssl',
+                doSTARTTLS: emailAccount.imap_security === 'starttls',
+                auth: { user: emailAccount.username, pass: password },
+                logger: false
+            });
+
+            await imapClient.connect();
+            imapLock = await imapClient.getMailboxLock('INBOX');
+            imapLock.release();
+            imapLock = null;
+        }
+
         // Jika berhasil, ubah status menjadi connected
         await db.query(
             `UPDATE email_accounts
@@ -589,12 +770,15 @@ exports.testEmailConnection = async (req, res) => {
 
         req.session.flashMessage = {
             type: 'success',
-            text: 'Koneksi email berhasil diuji. Akun email sudah terhubung.'
+            text: `Koneksi SMTP dan ${(emailAccount.incoming_protocol || 'imap').toUpperCase()} berhasil diuji. Akun email sudah terhubung.`
         };
 
     } catch (error) {
 
-        console.error('SMTP connection test failed:', error);
+        console.error(
+            `Email ${(emailAccount?.incoming_protocol || 'imap').toUpperCase()} connection test failed:`,
+            error
+        );
 
         // Jika gagal, status tetap Pending
         if (emailAccount) {
@@ -610,10 +794,20 @@ exports.testEmailConnection = async (req, res) => {
 
         req.session.flashMessage = {
             type: 'danger',
-            text: 'Koneksi email gagal. Periksa kembali konfigurasi SMTP dan password email Anda.'
+            text: `Koneksi ${connectionStage} gagal: ${String(error.message || 'Kesalahan tidak diketahui').slice(0, 220)}`
         };
 
     } finally {
+        if (imapLock) {
+            imapLock.release();
+        }
+        if (imapClient) {
+            try {
+                await imapClient.logout();
+            } catch (error) {
+                imapClient.close();
+            }
+        }
         if (transporter) {
             transporter.close();
         }

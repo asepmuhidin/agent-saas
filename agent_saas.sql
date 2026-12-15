@@ -127,6 +127,7 @@ CREATE TABLE `email_accounts` (
   `id` bigint(20) UNSIGNED NOT NULL,
   `agent_id` bigint(20) UNSIGNED NOT NULL,
   `provider` enum('gmail','imap_smtp') NOT NULL DEFAULT 'imap_smtp',
+  `incoming_protocol` enum('imap','pop3') NOT NULL DEFAULT 'imap',
   `email_address` varchar(190) NOT NULL,
   `google_subject` varchar(255) DEFAULT NULL,
   `google_refresh_token_encrypted` text DEFAULT NULL,
@@ -142,6 +143,62 @@ CREATE TABLE `email_accounts` (
   `last_tested_at` datetime DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `email_processing_logs`
+--
+
+CREATE TABLE `email_processing_logs` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `agent_id` bigint(20) UNSIGNED NOT NULL,
+  `email_account_id` bigint(20) UNSIGNED NOT NULL,
+  `provider_message_id` varchar(255) NOT NULL,
+  `sender` varchar(255) DEFAULT NULL,
+  `subject` varchar(500) DEFAULT NULL,
+  `received_at` datetime DEFAULT NULL,
+  `preview` text DEFAULT NULL,
+  `status` enum('detected','processed','failed') NOT NULL DEFAULT 'detected',
+  `error_message` text DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_email_processing_message` (`agent_id`,`provider_message_id`),
+  KEY `idx_email_processing_status` (`agent_id`,`status`),
+  CONSTRAINT `fk_email_processing_agent` FOREIGN KEY (`agent_id`) REFERENCES `agents` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_email_processing_account` FOREIGN KEY (`email_account_id`) REFERENCES `email_accounts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `email_ai_results`
+--
+
+CREATE TABLE `email_ai_results` (
+  `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `email_processing_log_id` bigint(20) UNSIGNED NOT NULL,
+  `agent_id` bigint(20) UNSIGNED NOT NULL,
+  `status` enum('pending','processing','completed','failed') NOT NULL DEFAULT 'pending',
+  `summary` text DEFAULT NULL,
+  `priority` enum('low','medium','high','urgent') DEFAULT NULL,
+  `category` varchar(100) DEFAULT NULL,
+  `suggested_action` text DEFAULT NULL,
+  `requires_reply` tinyint(1) NOT NULL DEFAULT 0,
+  `model` varchar(100) DEFAULT NULL,
+  `raw_response` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`raw_response`)),
+  `error_message` text DEFAULT NULL,
+  `processed_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_email_ai_result_processing_log` (`email_processing_log_id`),
+  KEY `idx_email_ai_results_agent_status` (`agent_id`,`status`),
+  KEY `idx_email_ai_results_priority` (`agent_id`,`priority`),
+  CONSTRAINT `fk_email_ai_result_processing_log` FOREIGN KEY (`email_processing_log_id`) REFERENCES `email_processing_logs` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_email_ai_result_agent` FOREIGN KEY (`agent_id`) REFERENCES `agents` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

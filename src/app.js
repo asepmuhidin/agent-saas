@@ -8,6 +8,7 @@ const dashboardRoutes = require('./routes/dashboardRoutes');
 const agentRoutes = require('./routes/agentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const telegramRoutes = require('./routes/telegramRoutes');
+const { startEmailPolling } = require('./services/emailPollingService');
 
 
 require('dotenv').config();
@@ -69,4 +70,5 @@ app.get('/', (req, res) => {
 
 app.listen(PORT, () => {
     console.log(`Server running at http://localhost:${PORT}`);
+    startEmailPolling();
 });

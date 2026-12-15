@@ -144,7 +144,7 @@
 
                                     <span data-test-connection-idle>
                                         <i class="bi bi-plug me-1"></i>
-                                        Test Connection
+                                        Test SMTP + <%= (agent.incoming_protocol || 'imap').toUpperCase() %>
                                     </span>
 
                                     <span data-test-connection-loading class="d-none">
@@ -232,6 +232,14 @@
                             <i class="bi bi-telegram me-1"></i>
                             Lihat Koneksi Telegram
                         </a>
+                        <form action="/agents/<%= agent.id %>/telegram/disconnect"
+                              method="POST"
+                              onsubmit="return confirm('Apakah Anda yakin ingin memutuskan koneksi Telegram dari Email Assistant? Laporan email tidak akan lagi dikirim ke akun ini.');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-unlink me-1"></i>
+                                Putuskan Telegram
+                            </button>
+                        </form>
                     <% } else { %>
                         <a href="/agents/<%= agent.id %>/telegram/connect"
                            class="btn btn-outline-primary btn-sm">
@@ -243,6 +251,75 @@
 
             </div>
 
+        </div>
+        <% } %>
+
+
+        <!-- EMAIL ASSISTANT SETTINGS -->
+        <% if (agent.email_account_id && agent.connection_status === 'connected') { %>
+        <div class="page-card p-3 p-md-4 mb-4">
+            <div class="d-flex align-items-start gap-3 mb-4">
+                <div class="provider-icon manual-icon">
+                    <i class="bi bi-sliders"></i>
+                </div>
+                <div>
+                    <div class="small text-muted mb-1">Email Assistant</div>
+                    <h5 class="fw-bold mb-1">Pengaturan Laporan Email</h5>
+                    <p class="text-muted small mb-0">Atur email yang diproses dan waktu pengiriman laporan Telegram.</p>
+                </div>
+            </div>
+
+            <form action="/agents/<%= agent.id %>/email-settings" method="POST">
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" name="process_unread_only" id="processUnreadOnly"
+                           <%= emailSettings.process_unread_only ? 'checked' : '' %>>
+                    <label class="form-check-label fw-semibold" for="processUnreadOnly">Hanya proses email belum dibaca</label>
+                    <div class="small text-muted">Email yang sudah dibaca tidak masuk laporan baru.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold" for="senderFilters">Filter pengirim (opsional)</label>
+                    <textarea class="form-control" name="sender_filters" id="senderFilters" rows="3"
+                              placeholder="Satu email/domain per baris"><%= (emailSettings.sender_filters || []).join('\n') %></textarea>
+                    <div class="small text-muted mt-1">Kosongkan untuk memproses semua pengirim.</div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-semibold" for="reportMode">Mode laporan</label>
+                        <select class="form-select" name="report_mode" id="reportMode">
+                            <option value="digest" <%= (emailSettings.report_mode || 'digest') === 'digest' ? 'selected' : '' %>>Rekap berkala</option>
+                            <option value="realtime" <%= emailSettings.report_mode === 'realtime' ? 'selected' : '' %>>Realtime</option>
+                        </select>
+                        <div class="small text-muted mt-1">Realtime mengirim laporan setelah email selesai dianalisis.</div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label fw-semibold" for="reportInterval">Kirim laporan setiap</label>
+                        <select class="form-select" name="report_interval_minutes" id="reportInterval">
+                            <% [15, 30, 60, 120].forEach(interval => { %>
+                                <option value="<%= interval %>" <%= Number(emailSettings.report_interval_minutes) === interval ? 'selected' : '' %>><%= interval %> menit</option>
+                            <% }) %>
+                        </select>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label fw-semibold" for="activeFrom">Mulai jam</label>
+                        <input class="form-control" type="time" name="active_from" id="activeFrom" value="<%= emailSettings.active_from %>" required>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label fw-semibold" for="activeUntil">Sampai jam</label>
+                        <input class="form-control" type="time" name="active_until" id="activeUntil" value="<%= emailSettings.active_until %>" required>
+                    </div>
+                </div>
+
+                <div class="alert alert-light border small mb-4">
+                    <i class="bi bi-info-circle me-1"></i>
+                    Mode saat ini: <strong>ringkasan saja</strong>. Balasan otomatis belum diaktifkan.
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i> Simpan Pengaturan
+                </button>
+            </form>
         </div>
         <% } %>
 
@@ -429,25 +506,34 @@
                     <hr class="my-4">
 
 
-                    <!-- IMAP -->
+                    <!-- INCOMING EMAIL -->
                     <h6 class="fw-bold mb-3">
                         <i class="bi bi-inbox text-primary me-2"></i>
-                        IMAP - Email Masuk
+                        Email Masuk (<%= (agent.incoming_protocol || 'imap').toUpperCase() %>)
                     </h6>
+
+                    <div class="mb-3">
+                        <label class="form-label">Protokol Email Masuk</label>
+                        <select name="incoming_protocol" class="form-select" required>
+                            <option value="imap" <%= (agent.incoming_protocol || 'imap') === 'imap' ? 'selected' : '' %>>IMAP</option>
+                            <option value="pop3" <%= agent.incoming_protocol === 'pop3' ? 'selected' : '' %>>POP3</option>
+                        </select>
+                        <small class="text-muted">IMAP mendukung folder; POP3 mengambil email dari inbox utama.</small>
+                    </div>
 
                     <div class="row">
 
                         <div class="col-12 col-md-8 mb-3">
 
                             <label class="form-label">
-                                IMAP Host
+                                Incoming Host
                             </label>
 
                             <input type="text"
                                    name="imap_host"
                                    class="form-control"
                                    value="<%= agent.imap_host || '' %>"
-                                   placeholder="imap.domain.com"
+                                   placeholder="mail.domain.com"
                                    maxlength="190"
                                    required>
 
@@ -475,7 +561,7 @@
                     <div class="mb-4">
 
                         <label class="form-label">
-                            IMAP Security
+                                Incoming Security
                         </label>
 
                         <select name="imap_security"

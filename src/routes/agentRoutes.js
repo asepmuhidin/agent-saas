@@ -29,6 +29,12 @@ router.post(
     agentController.sendTelegramTest
 );
 
+router.post(
+    '/:id/telegram/disconnect',
+    requireAuth,
+    agentController.disconnectTelegram
+);
+
 
 router.get(
     '/:id/google/connect',
@@ -48,6 +54,12 @@ router.post(
     '/:id/configure',
     requireAuth,
     agentController.saveEmailConfig
+);
+
+router.post(
+    '/:id/email-settings',
+    requireAuth,
+    agentController.saveEmailAssistantSettings
 );
 
 router.post(
