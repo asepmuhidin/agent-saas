@@ -50,6 +50,7 @@ Desktop.ini
 *.db
 *.sql.bak
 *.dump
+backup_agent_saas.sql
 
 # Debug
 npm-debug.log*
