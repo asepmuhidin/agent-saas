@@ -12,9 +12,8 @@ const pool = mysql.createPool({
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
-    // Aktifkan hanya jika server MySQL memang mendukung koneksi TLS.
-    // Server saat ini tidak mendukung SSL, sehingga memaksa opsi ini
-    // menyebabkan HANDSHAKE_NO_SSL_SUPPORT saat login.
+    // Diaktifkan lewat DB_SSL=true di .env. Server mendukung TLS; caching_sha2_password
+    // butuh TLS (atau public key retrieval) untuk verifikasi password di koneksi plaintext.
     ...(useSsl ? {
         ssl: {
             rejectUnauthorized: false,
