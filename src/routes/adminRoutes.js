@@ -29,11 +29,18 @@ const renderAdminPage = async (req, res, activeMenu) => {
         const [agents] = await db.query(
             `SELECT a.id, a.agent_name, a.status AS agent_status, a.created_at,
                     c.name AS customer_name, u.email AS customer_email,
-                    u.status AS customer_status, at.name AS agent_type_name
+                    u.status AS customer_status, at.name AS agent_type_name,
+                    ea.email_address, ea.connection_status AS email_status,
+                    ea.last_tested_at,
+                    ta.telegram_username, ta.chat_id AS telegram_chat_id,
+                    ta.connection_status AS telegram_status,
+                    ta.connected_at AS telegram_connected_at
              FROM agents a
              JOIN customers c ON c.id = a.customer_id
              JOIN users u ON u.id = c.user_id
              JOIN agent_types at ON at.id = a.agent_type_id
+             LEFT JOIN email_accounts ea ON ea.agent_id = a.id
+             LEFT JOIN telegram_accounts ta ON ta.agent_id = a.id
              WHERE u.role = 'customer'
              ORDER BY c.name ASC, a.agent_name ASC`
         );

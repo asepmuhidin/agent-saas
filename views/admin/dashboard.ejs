@@ -95,6 +95,8 @@
                         <th>Pemilik</th>
                         <th>Status Agent</th>
                         <th>Status Customer</th>
+                        <th>Status Email</th>
+                        <th>Status Telegram</th>
                         <th class="text-end">Aksi</th>
                     </tr>
                 </thead>
@@ -127,6 +129,40 @@
                                     <span class="badge bg-success-subtle text-success">Active</span>
                                 <% } else { %>
                                     <span class="badge bg-warning-subtle text-warning-emphasis"><%= agent.customer_status %></span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (agent.email_status === 'connected') { %>
+                                    <span class="badge bg-success-subtle text-success">Connected</span>
+                                <% } else if (agent.email_status === 'failed') { %>
+                                    <span class="badge bg-danger-subtle text-danger">Failed</span>
+                                <% } else if (agent.email_status === 'pending') { %>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+                                <% } else { %>
+                                    <span class="badge bg-secondary-subtle text-secondary">Belum Terhubung</span>
+                                <% } %>
+                                <% if (agent.email_address) { %>
+                                    <div class="small text-muted mt-1"><%= agent.email_address %></div>
+                                <% } %>
+                                <% if (agent.last_tested_at) { %>
+                                    <div class="small text-muted">Dice: <%= new Date(agent.last_tested_at).toLocaleString('id-ID') %></div>
+                                <% } %>
+                            </td>
+                            <td>
+                                <% if (agent.telegram_status === 'connected' && agent.telegram_chat_id) { %>
+                                    <span class="badge bg-success-subtle text-success">Connected</span>
+                                <% } else if (agent.telegram_status === 'pending') { %>
+                                    <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+                                <% } else if (agent.telegram_status === 'disconnected') { %>
+                                    <span class="badge bg-secondary-subtle text-secondary">Terputus</span>
+                                <% } else { %>
+                                    <span class="badge bg-secondary-subtle text-secondary">Belum Terhubung</span>
+                                <% } %>
+                                <% if (agent.telegram_username) { %>
+                                    <div class="small text-muted mt-1">@<%= agent.telegram_username %></div>
+                                <% } %>
+                                <% if (agent.telegram_connected_at) { %>
+                                    <div class="small text-muted">Terhubung: <%= new Date(agent.telegram_connected_at).toLocaleString('id-ID') %></div>
                                 <% } %>
                             </td>
                             <td class="text-end">
